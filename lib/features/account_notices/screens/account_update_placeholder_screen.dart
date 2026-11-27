@@ -60,7 +60,6 @@ class AccountUpdatePlaceholderScreen extends BaseScreen {
             const SizedBox(height: 24),
             AppButton(
               label: AccountNoticeCopy.close,
-              type: AppButtonType.Outlined,
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/breakpoints.dart';
 import '../../../core/components/buttons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/colors.dart';
@@ -147,49 +148,44 @@ class _ActiveBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gold = AppColors.getGold();
     final addresses = notices.map((n) => n.address).toList();
+    final isMobile = BreakPoints.useMobileLayout(context);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: isMobile ? 6 : 10),
       decoration: BoxDecoration(
         color: gold.withOpacity(0.12),
         border: Border(bottom: BorderSide(color: gold.withOpacity(0.6))),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 8,
+      child: Row(
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2, right: 10),
-                child: Icon(Icons.shield_outlined, size: 18, color: gold),
-              ),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      AccountNoticeCopy.bannerTitle,
-                      style: TextStyle(fontWeight: FontWeight.w600, color: gold),
-                    ),
-                    Text(
-                      AccountNoticeCopy.bannerBody(notices.length),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withOpacity(0.85),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Icon(Icons.shield_outlined, size: 18, color: gold),
           ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AccountNoticeCopy.bannerTitle,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: gold),
+                ),
+                // Phones keep the banner to one line: the dashboard below has
+                // little height to spare.
+                if (!isMobile)
+                  Text(
+                    AccountNoticeCopy.bannerBody(notices.length),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withOpacity(0.85),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           AppButton(
             label: AccountNoticeCopy.start,
             variant: AppColorVariant.Warning,
