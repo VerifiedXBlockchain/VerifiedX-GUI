@@ -1,3 +1,4 @@
+import '../../web/utils/pending_debits.dart';
 import 'account_update_run.dart';
 
 class InventoryVault {
@@ -55,8 +56,11 @@ class AccountUpdateInventory {
   final List<InventoryVault> vaults;
 
   /// The web wallet's derived Vault account: its VFX balance and whether it
-  /// is active (a send from it needs that).
+  /// is active (a send from it needs that). It always keeps
+  /// [kVaultMinimumBalance], so only the rest moves.
   final double vaultAccountBalance;
+
+  double get vaultAccountMovable => spendableVfx(balance: vaultAccountBalance, pendingDebit: 0, isVault: true);
   final bool vaultAccountActive;
 
   /// The web wallet's derived Bitcoin account, in satoshis.
@@ -84,7 +88,7 @@ class AccountUpdateInventory {
         nfts.isEmpty &&
         tokens.every((t) => t.balance <= 0 && !t.ownedByOld) &&
         vaults.every((v) => v.balance <= 0 && !v.ownedByOld) &&
-        vaultAccountBalance <= vfxDust &&
+        vaultAccountMovable <= vfxDust &&
         btcSats < btcDustSats;
   }
 }
@@ -144,12 +148,12 @@ List<AccountUpdateStep> planAccountUpdateSteps(
       amount: vault.available,
     ));
   }
-  if (includeVaultAccount && inventory.vaultAccountBalance > 0) {
+  if (includeVaultAccount && inventory.vaultAccountMovable > 0.0001) {
     steps.add(AccountUpdateStep(
       kind: AccountUpdateStepKind.vaultFunds,
       ref: '',
       label: 'Vault account',
-      amount: inventory.vaultAccountBalance,
+      amount: inventory.vaultAccountMovable,
     ));
   }
   if (includeBtc && inventory.btcSats > kAccountUpdateBtcMinSats) {

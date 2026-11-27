@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/web_session_provider.dart';
 import '../../core/services/password_prompt_service.dart';
 import '../../core/dialogs.dart';
-import '../account_notices/screens/account_update_placeholder_screen.dart';
+import '../../core/providers/session_provider.dart';
+import '../wallet/providers/wallet_list_provider.dart';
+import 'providers/desktop_account_update_platform.dart';
 import 'account_update_copy.dart';
 import 'providers/account_update_controller.dart';
 import 'providers/web_account_update_platform.dart';
@@ -14,11 +16,12 @@ import 'services/new_web_account.dart';
 
 /// "Start" on the notice dialog or banner. Web: opens the account update
 /// for the signed-in account when it is one of [addresses]; another saved
-/// account has to be switched to first. Desktop keeps the placeholder until
-/// its flow is in.
+/// account has to be switched to first. Desktop: for the selected address
+/// when it is flagged, else the first flagged regular address in the
+/// wallet.
 Future<void> openAccountUpdate(BuildContext context, WidgetRef ref, List<String> addresses) async {
   if (!kIsWeb) {
-    await AccountUpdatePlaceholderScreen.open(context, addresses);
+    await _openDesktop(context, ref, addresses);
     return;
   }
 
@@ -85,4 +88,37 @@ Future<void> openAccountUpdate(BuildContext context, WidgetRef ref, List<String>
     createAccount: create,
     oldEmail: keypair.email,
   );
+}
+
+Future<void> _openDesktop(BuildContext context, WidgetRef ref, List<String> addresses) async {
+  final local = ref.read(walletListProvider).map((w) => w.address).toSet();
+  final current = ref.read(sessionProvider).currentWallet?.address;
+  final candidates = addresses.where((a) => local.contains(a) && !a.startsWith('xRBX')).toList();
+  final oldAddress = candidates.contains(current) ? current! : (candidates.isEmpty ? null : candidates.first);
+  if (oldAddress == null) {
+    await InfoDialog.show(title: AccountUpdateCopy.title, body: AccountUpdateCopy.vaultOnlyOnDesktop);
+    return;
+  }
+
+  final platform = DesktopAccountUpdatePlatform(
+    container: ProviderScope.containerOf(context, listen: false),
+    oldAddress: oldAddress,
+  );
+
+  Future<AccountUpdateDestination?> create(
+    BuildContext context,
+    AccountUpdateController controller, {
+    required bool useEmail,
+  }) async {
+    controller.setBusy(true);
+    final created = await platform.create();
+    if (created == null) {
+      controller.setError(AccountUpdateCopy.errorBuildTx);
+      return null;
+    }
+    return AccountUpdateDestination(address: created.address, privateKey: created.privateKey);
+  }
+
+  if (!context.mounted) return;
+  await AccountUpdateScreen.open(context, platform: platform, createAccount: create);
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -269,7 +270,7 @@ class _NewAccountStage extends StatelessWidget {
       ],
       actions: [
         AppButton(
-          label: AccountUpdateCopy.newAccountMnemonic,
+          label: kIsWeb ? AccountUpdateCopy.newAccountMnemonic : AccountUpdateCopy.desktopNewAddress,
           disabled: state.busy,
           onPressed: () => create(false),
         ),
@@ -298,15 +299,19 @@ class _BackupStage extends StatelessWidget {
     return _Section(
       title: AccountUpdateCopy.backupTitle,
       body: [
-        Text(d.mnemonic != null ? AccountUpdateCopy.backupBody : AccountUpdateCopy.backupEmailBody),
+        Text(d.mnemonic != null
+            ? AccountUpdateCopy.backupBody
+            : d.email != null
+                ? AccountUpdateCopy.backupEmailBody
+                : AccountUpdateCopy.backupDesktopBody),
         const SizedBox(height: 16),
         _Labelled(label: AccountUpdateCopy.newAddress, value: d.address),
         if (d.mnemonic != null) _Labelled(label: AccountUpdateCopy.recoveryPhrase, value: d.mnemonic!, copy: true),
         if (d.privateKey != null) _Labelled(label: AccountUpdateCopy.privateKey, value: d.privateKey!, copy: true),
         const SizedBox(height: 8),
         AppButton(
-          label: AccountUpdateCopy.download,
-          type: AppButtonType.Outlined,
+          label: platform.backupActionLabel,
+          variant: AppColorVariant.Secondary,
           icon: Icons.download,
           onPressed: platform.downloadBackup,
         ),

@@ -51,6 +51,10 @@ abstract class AccountUpdatePlatform {
   Future<bool> openNewAccount();
 
   void downloadBackup();
+
+  /// The backup button's label: a file download on web, the clipboard on
+  /// desktop.
+  String get backupActionLabel;
 }
 
 class AccountUpdateState {

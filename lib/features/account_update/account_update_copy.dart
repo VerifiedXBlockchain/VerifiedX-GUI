@@ -59,6 +59,12 @@ class AccountUpdateCopy {
   static const privateKey = 'Private key';
   static const newAddress = 'New address';
   static const download = 'Download backup';
+  static const copyPrivateKey = 'Copy private key';
+  static const desktopNewAddress = 'Create a new address';
+  static const backupDesktopBody =
+      'Save the private key of the new address somewhere safe and offline. It is the only way to restore this address outside this wallet.';
+  static const vaultOnlyOnDesktop =
+      'Vault accounts on desktop are updated from the Vault account screen. Move its funds to a regular address first.';
   static const savedIt = 'I saved my new account details';
 
   // Plan
@@ -71,7 +77,7 @@ class AccountUpdateCopy {
   static String feeEstimate(String fee) => 'Network fee about $fee VFX each';
   static String vfxArrives(String amount) => 'About $amount VFX arrives at the new address';
   static const vaultAccountNote =
-      'Vault account funds arrive after its 24-hour hold.';
+      'Vault account funds arrive after its 24-hour hold. The Vault account keeps the 0.5 VFX it must always hold.';
   static const btcBelowMinimum = 'The BTC balance is too small to move; the network fee would take most of it.';
   static const btcNote = 'BTC goes to the Bitcoin address of your new account.';
   static const startTransfers = 'Start transfers';

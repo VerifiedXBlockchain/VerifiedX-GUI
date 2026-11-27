@@ -6,6 +6,7 @@ import '../../btc_web/models/btc_web_account.dart';
 import '../../keygen/models/keypair.dart';
 import '../../keygen/models/ra_keypair.dart';
 import '../../web/providers/multi_account_provider.dart';
+import '../account_update_copy.dart';
 import '../services/account_update_backend.dart';
 import '../services/account_update_web_backend.dart';
 import '../services/new_web_account.dart';
@@ -81,6 +82,9 @@ class WebAccountUpdatePlatform implements AccountUpdatePlatform {
     );
     return true;
   }
+
+  @override
+  String get backupActionLabel => AccountUpdateCopy.download;
 
   @override
   void downloadBackup() {

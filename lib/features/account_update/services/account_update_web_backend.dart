@@ -12,6 +12,7 @@ import '../../keygen/models/keypair.dart';
 import '../../keygen/models/ra_keypair.dart';
 import '../../raw/raw_service.dart';
 import '../../send/send_amount.dart';
+import '../../web/utils/pending_debits.dart';
 import '../../web/utils/raw_transaction.dart';
 import '../account_update_copy.dart';
 import '../models/account_update_inventory.dart';
@@ -137,85 +138,13 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
   String get _old => keypair.address;
 
   @override
-  Future<AccountUpdateInventory> inventory() async {
-    final summary = await explorer.walletSummary(_old);
-    final vaultRows = await explorer.vaultsFor(_old);
-    final vaultIds = vaultRows.map((v) => v['sc_identifier'] as String).toSet();
-
-    final vaults = <InventoryVault>[];
-    for (final row in vaultRows) {
-      final held = (row['addresses'] is Map) ? (row['addresses'] as Map)[_old] : null;
-      final available = (row['available_balances'] is Map) ? (row['available_balances'] as Map)[_old] : null;
-      final balance = _toDouble(held);
-      final owned = row['owner_address'] == _old;
-      if (balance <= 0 && !owned) continue;
-      vaults.add(InventoryVault(
-        scIdentifier: row['sc_identifier'] as String,
-        name: (row['name'] as String?) ?? 'vBTC',
-        balance: balance,
-        available: available == null ? balance : _toDouble(available),
-        ownedByOld: owned,
-      ));
-    }
-
-    final nfts = [
-      for (final nft in await explorer.nftsOwnedBy(_old))
-        if (nft['is_burned'] != true && !vaultIds.contains(nft['identifier'] ?? nft['sc_identifier']))
-          InventoryNft(
-            id: (nft['identifier'] ?? nft['sc_identifier']) as String,
-            name: (nft['name'] as String?) ?? 'NFT',
-          ),
-    ];
-
-    final tokens = <String, InventoryToken>{};
-    for (final t in (summary['tokens'] as List? ?? [])) {
-      final row = Map<String, dynamic>.from(t as Map);
-      final id = row['sc_identifier'] as String;
-      tokens[id] = InventoryToken(
-        scIdentifier: id,
-        name: row['name'] as String? ?? '',
-        ticker: row['ticker'] as String? ?? '',
-        balance: _toDouble(row['balance']),
-        ownedByOld: false,
+  Future<AccountUpdateInventory> inventory() => readAccountUpdateInventory(
+        explorer: explorer,
+        btc: btc,
+        address: _old,
+        vaultAddress: vaultKeypair?.address,
+        btcAddress: btcAccount?.address,
       );
-    }
-    for (final row in await explorer.tokensOwnedBy(_old)) {
-      final id = row['sc_identifier'] as String;
-      final existing = tokens[id];
-      tokens[id] = InventoryToken(
-        scIdentifier: id,
-        name: row['name'] as String? ?? existing?.name ?? '',
-        ticker: row['ticker'] as String? ?? existing?.ticker ?? '',
-        balance: existing?.balance ?? 0,
-        ownedByOld: true,
-      );
-    }
-
-    var vaultBalance = 0.0;
-    var vaultActive = false;
-    if (vaultKeypair != null) {
-      final vault = await explorer.walletSummary(vaultKeypair!.address);
-      vaultBalance = _toDouble(vault['balance']);
-      vaultActive = vault['activated'] == true && vault['deactivated'] != true;
-    }
-
-    var btcSats = 0;
-    if (btcAccount != null) {
-      btcSats = await btc.balanceSats(btcAccount!.address);
-    }
-
-    return AccountUpdateInventory(
-      vfxBalance: _toDouble(summary['balance']),
-      vfxLocked: _toDouble(summary['balance_locked']),
-      domain: summary['adnr'] as String?,
-      nfts: nfts,
-      tokens: tokens.values.toList(),
-      vaults: vaults,
-      vaultAccountBalance: vaultBalance,
-      vaultAccountActive: vaultActive,
-      btcSats: btcSats,
-    );
-  }
 
   @override
   Future<double?> estimateVfxFee() => RawTransaction.estimateFee(
@@ -424,9 +353,11 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     required Keypair from,
     required String toAddress,
     int? unlockHours,
+    bool isVault = false,
   }) async {
     final summary = await explorer.walletSummary(from.address);
-    final balance = _toDouble(summary['balance']);
+    // A Vault has to keep a minimum balance; the rest can go.
+    final balance = spendableVfx(balance: _toDouble(summary['balance']), pendingDebit: 0, isVault: isVault);
     if (balance <= 0) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
     final fitted = await fitAmountWithFee(
       amount: balance,
@@ -458,7 +389,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
       throw const AccountUpdateException(AccountUpdateCopy.errorVaultInactive);
     }
     // A Vault send is always time-locked for at least 24 hours.
-    return _sweepVfx(from: vault.asKeypair, toAddress: toAddress, unlockHours: 24);
+    return _sweepVfx(from: vault.asKeypair, toAddress: toAddress, unlockHours: 24, isVault: true);
   }
 
   Future<PreparedAccountUpdateStep> _vfx(String toAddress) => _sweepVfx(from: keypair, toAddress: toAddress);
@@ -486,4 +417,94 @@ double _toDouble(dynamic value) {
   if (value is num) return value.toDouble();
   if (value is String) return double.tryParse(value) ?? 0;
   return 0;
+}
+
+/// What [address] holds, read strictly from Spyglass (and the Bitcoin
+/// explorer for [btcAddress]). [vaultAddress] and [btcAddress] are the web
+/// wallet's derived accounts; desktop passes neither.
+Future<AccountUpdateInventory> readAccountUpdateInventory({
+  required AccountUpdateExplorerReader explorer,
+  required String address,
+  AccountUpdateBtcReader? btc,
+  String? vaultAddress,
+  String? btcAddress,
+}) async {
+  final _old = address;
+  final summary = await explorer.walletSummary(_old);
+  final vaultRows = await explorer.vaultsFor(_old);
+  final vaultIds = vaultRows.map((v) => v['sc_identifier'] as String).toSet();
+
+  final vaults = <InventoryVault>[];
+  for (final row in vaultRows) {
+    final held = (row['addresses'] is Map) ? (row['addresses'] as Map)[_old] : null;
+    final available = (row['available_balances'] is Map) ? (row['available_balances'] as Map)[_old] : null;
+    final balance = _toDouble(held);
+    final owned = row['owner_address'] == _old;
+    if (balance <= 0 && !owned) continue;
+    vaults.add(InventoryVault(
+      scIdentifier: row['sc_identifier'] as String,
+      name: (row['name'] as String?) ?? 'vBTC',
+      balance: balance,
+      available: available == null ? balance : _toDouble(available),
+      ownedByOld: owned,
+    ));
+  }
+
+  final nfts = [
+    for (final nft in await explorer.nftsOwnedBy(_old))
+      if (nft['is_burned'] != true && !vaultIds.contains(nft['identifier'] ?? nft['sc_identifier']))
+        InventoryNft(
+          id: (nft['identifier'] ?? nft['sc_identifier']) as String,
+          name: (nft['name'] as String?) ?? 'NFT',
+        ),
+  ];
+
+  final tokens = <String, InventoryToken>{};
+  for (final t in (summary['tokens'] as List? ?? [])) {
+    final row = Map<String, dynamic>.from(t as Map);
+    final id = row['sc_identifier'] as String;
+    tokens[id] = InventoryToken(
+      scIdentifier: id,
+      name: row['name'] as String? ?? '',
+      ticker: row['ticker'] as String? ?? '',
+      balance: _toDouble(row['balance']),
+      ownedByOld: false,
+    );
+  }
+  for (final row in await explorer.tokensOwnedBy(_old)) {
+    final id = row['sc_identifier'] as String;
+    final existing = tokens[id];
+    tokens[id] = InventoryToken(
+      scIdentifier: id,
+      name: row['name'] as String? ?? existing?.name ?? '',
+      ticker: row['ticker'] as String? ?? existing?.ticker ?? '',
+      balance: existing?.balance ?? 0,
+      ownedByOld: true,
+    );
+  }
+
+  var vaultBalance = 0.0;
+  var vaultActive = false;
+  if (vaultAddress != null) {
+    final vault = await explorer.walletSummary(vaultAddress);
+    vaultBalance = _toDouble(vault['balance']);
+    vaultActive = vault['activated'] == true && vault['deactivated'] != true;
+  }
+
+  var btcSats = 0;
+  if (btcAddress != null) {
+    btcSats = await (btc ?? AccountUpdateBtcReader()).balanceSats(btcAddress);
+  }
+
+  return AccountUpdateInventory(
+    vfxBalance: _toDouble(summary['balance']),
+    vfxLocked: _toDouble(summary['balance_locked']),
+    domain: summary['adnr'] as String?,
+    nfts: nfts,
+    tokens: tokens.values.toList(),
+    vaults: vaults,
+    vaultAccountBalance: vaultBalance,
+    vaultAccountActive: vaultActive,
+    btcSats: btcSats,
+  );
 }
