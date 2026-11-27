@@ -8,7 +8,7 @@ import '../../../core/theme/colors.dart';
 import '../account_notice_copy.dart';
 import '../models/account_notice.dart';
 import '../providers/account_notice_provider.dart';
-import '../screens/account_update_placeholder_screen.dart';
+import '../../account_update/account_update_launcher.dart';
 
 /// Sits at the top of the dashboard. Shows the first-detection dialog for new
 /// notices, then stays as a banner while any notice remains: a call to
@@ -63,7 +63,7 @@ Future<void> showAccountNoticeDialog(
   // "Remind me later" only closes the dialog: it comes back next session
   // until the address is retired.
   if (start == true && context.mounted) {
-    AccountUpdatePlaceholderScreen.open(context, addresses);
+    openAccountUpdate(context, ref, addresses);
   }
 }
 
@@ -200,7 +200,7 @@ class _ActiveBanner extends ConsumerWidget {
             label: AccountNoticeCopy.start,
             variant: AppColorVariant.Warning,
             size: AppSizeVariant.Sm,
-            onPressed: () => AccountUpdatePlaceholderScreen.open(context, addresses),
+            onPressed: () => openAccountUpdate(context, ref, addresses),
           ),
         ],
       ),

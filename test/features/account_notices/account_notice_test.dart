@@ -214,6 +214,15 @@ void main() {
       expect(n.debugState.migrated.single.address, 'xA');
     });
 
+    test('an address this wallet already updated shows as retired', () async {
+      useApi(_NoticeApi({'xA': _high, 'xB': _high}));
+      final n = AccountNoticeNotifier(fetcher: service.check, isWeb: true, retiredLocally: (a) => a == 'xA');
+      await n.updateAddresses(['xA', 'xB']);
+
+      expect(n.debugState.migrated.single.address, 'xA');
+      expect(n.debugState.pendingPrompt, ['xB']);
+    });
+
     test('web checks every saved account and keeps their names', () {
       final found = accountNoticeAddressesWeb(
         WebSessionModel(isAuthenticated: true, keypair: _keypair('xActive'), raKeypair: null),

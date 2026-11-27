@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/web_session_model.dart';
 import '../../../core/providers/web_session_provider.dart';
+import '../../account_update/account_update_engine.dart';
 import '../../wallet/providers/wallet_list_provider.dart';
 import '../../web/models/multi_account_instance.dart';
 import '../../web/providers/multi_account_provider.dart';
@@ -65,13 +66,22 @@ class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
   final AccountNoticeFetcher fetcher;
   final bool isWeb;
 
+  /// True for an address this wallet already moved everything off (the
+  /// account update finished here). Shown as retired even before the server
+  /// catches up.
+  final bool Function(String address) retiredLocally;
+
   final Set<String> _checked = {};
   final Set<String> _prompted = {};
 
   AccountNoticeNotifier({
     required this.fetcher,
     required this.isWeb,
-  }) : super(const AccountNoticeState());
+    bool Function(String address)? retiredLocally,
+  })  : retiredLocally = retiredLocally ?? _never,
+        super(const AccountNoticeState());
+
+  static bool _never(String _) => false;
 
   /// Sets the addresses the session holds now and checks the ones not
   /// checked yet this session. Never throws: a failed check means no notice.
@@ -97,7 +107,10 @@ class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
 
     final found = <String, AccountNotice>{};
     for (final address in unchecked) {
-      final notice = results[address];
+      var notice = results[address];
+      if (notice != null && notice.isActive && retiredLocally(address)) {
+        notice = AccountNotice(address: address, level: notice.level, status: AccountNoticeStatus.migrated);
+      }
       if (notice != null && notice.isShownOn(isWeb: isWeb)) {
         found[address] = notice;
       }
@@ -188,6 +201,7 @@ final accountNoticeProvider =
   final notifier = AccountNoticeNotifier(
     fetcher: ref.watch(accountNoticeFetcherProvider),
     isWeb: kIsWeb,
+    retiredLocally: (address) => StorageAccountUpdateStore().read(address)?.verified == true,
   );
 
   if (kIsWeb) {
