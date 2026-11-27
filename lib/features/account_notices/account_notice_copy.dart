@@ -33,13 +33,4 @@ class AccountNoticeCopy {
   static String retiredBody(int count) => count == 1
       ? 'This address is retired. Do not receive funds here.'
       : 'These addresses are retired. Do not receive funds here.';
-
-  static const placeholderTitle = 'Account update';
-
-  static const placeholderBody =
-      'The guided account update is coming soon.';
-
-  static const placeholderAddressesLabel = 'Addresses to update';
-
-  static const close = 'Close';
 }

@@ -6,7 +6,6 @@ import 'package:rbx_wallet/features/account_notices/account_notice_copy.dart';
 import 'package:rbx_wallet/features/account_notices/components/account_notice_banner.dart';
 import 'package:rbx_wallet/features/account_notices/models/account_notice.dart';
 import 'package:rbx_wallet/features/account_notices/providers/account_notice_provider.dart';
-import 'package:rbx_wallet/features/account_notices/screens/account_update_placeholder_screen.dart';
 
 void main() {
   late AccountNoticeNotifier notifier;
@@ -50,7 +49,7 @@ void main() {
     expect(find.byType(AccountNoticeDialog), findsNothing);
   });
 
-  testWidgets('Start opens the account update screen', (tester) async {
+  testWidgets('the dialog lists the address and offers Learn more', (tester) async {
     notifier = build({
       'xA': const AccountNotice(address: 'xA', level: AccountNoticeLevel.medium, status: AccountNoticeStatus.active),
     });
@@ -58,10 +57,10 @@ void main() {
     await notifier.updateAddresses(['xA']);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(AccountNoticeCopy.start).last);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AccountUpdatePlaceholderScreen), findsOneWidget);
+    expect(find.text(AccountNoticeCopy.dialogBody(1)), findsOneWidget);
+    expect(find.text('xA'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AccountNoticeDialog), matching: find.text(AccountNoticeCopy.learnMore)), findsOneWidget);
+    expect(find.text(AccountNoticeCopy.start), findsWidgets);
   });
 
   testWidgets('a retired address shows the quiet note and no dialog', (tester) async {
