@@ -172,6 +172,9 @@ class AccountUpdateEngine {
     final PreparedAccountUpdateStep prepared;
     try {
       prepared = await backend.prepare(step, _run);
+    } on AccountUpdateNothingToMove {
+      await _update(step.copyWith(status: AccountUpdateStepStatus.skipped, clearError: true));
+      return true;
     } catch (e) {
       return _fail(step, e);
     }

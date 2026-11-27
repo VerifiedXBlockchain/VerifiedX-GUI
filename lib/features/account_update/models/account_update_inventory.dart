@@ -146,7 +146,9 @@ List<AccountUpdateStep> planAccountUpdateSteps(
       label: inventory.domain!,
     ));
   }
-  for (final vault in inventory.vaults.where((v) => v.balance > 0)) {
+  // A vault's owner balance goes with its ownership (seen on testnet), so
+  // only vaults the old address holds without owning need a vBTC transfer.
+  for (final vault in inventory.vaults.where((v) => v.balance > 0 && !v.ownedByOld)) {
     steps.add(AccountUpdateStep(
       kind: AccountUpdateStepKind.vbtc,
       ref: vault.scIdentifier,

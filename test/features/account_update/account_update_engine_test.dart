@@ -28,6 +28,7 @@ class _FakeBackend implements AccountUpdateBackend {
   final List<String> prepared = [];
   final List<String> broadcast = [];
   final Set<String> refuse = {};
+  final Set<String> nothing = {};
   final Set<String> broadcastFails = {};
   final Map<String, List<AccountUpdateProbe>> probes = {};
   final List<String> probed = [];
@@ -44,6 +45,7 @@ class _FakeBackend implements AccountUpdateBackend {
   Future<PreparedAccountUpdateStep> prepare(AccountUpdateStep step, AccountUpdateRun run) async {
     prepared.add(step.id);
     if (refuse.contains(step.id)) throw const AccountUpdateException('refused');
+    if (nothing.contains(step.id)) throw const AccountUpdateNothingToMove('gone');
     final hash = 'h:${step.id}';
     return PreparedAccountUpdateStep(
       txHash: hash,
@@ -181,6 +183,14 @@ void main() {
     expect(e.run.steps.last.status, AccountUpdateStepStatus.failed);
   });
 
+  test('a step with nothing left to move is marked done and the run goes on', () async {
+    backend.nothing.add('nft:nft1');
+    final e = engine(_run([_nft, _vfx]));
+    await e.runAll();
+    expect(e.run.steps.first.status, AccountUpdateStepStatus.skipped);
+    expect(e.run.allStepsDone, isTrue);
+  });
+
   test('a run survives a JSON round trip', () {
     final run = _run([_nft.copyWith(status: AccountUpdateStepStatus.sent, txHash: 'abc'), _vfx]);
     final back = AccountUpdateRun.fromJson(run.toJson());
@@ -206,7 +216,7 @@ void main() {
       btcSats: 20000,
     );
 
-    test('orders ownership, NFTs, tokens, domain, vBTC, Vault account, BTC, VFX', () {
+    test('orders ownership, NFTs, tokens, domain, vBTC, Vault account, BTC, VFX; an owned vault\'s balance goes with it', () {
       final steps = planAccountUpdateSteps(inventory, includeDomain: true, includeVaultAccount: true, includeBtc: true);
       expect(steps.map((s) => s.id), [
         'vaultOwnership:v1',
@@ -215,7 +225,6 @@ void main() {
         'tokenOwnership:t2',
         'token:t1',
         'domain:me.vfx',
-        'vbtc:v1',
         'vbtc:v2',
         'vaultFunds:',
         'btc:',

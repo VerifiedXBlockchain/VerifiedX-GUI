@@ -296,7 +296,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
         .where((t) => t['sc_identifier'] == scId)
         .toList();
     final balance = row.isEmpty ? 0.0 : _toDouble(row.first['balance']);
-    if (balance <= 0) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+    if (balance <= 0) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     return _raw(
       toAddress: toAddress,
       txType: TxType.tokenTx,
@@ -314,7 +314,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
 
   Future<PreparedAccountUpdateStep> _vbtc(String scId, String toAddress) async {
     final vault = (await explorer.vaultsFor(_old)).where((v) => v['sc_identifier'] == scId).toList();
-    if (vault.isEmpty) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+    if (vault.isEmpty) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final available = vault.first['available_balances'] is Map
         ? _toDouble((vault.first['available_balances'] as Map)[_old])
         : _toDouble((vault.first['addresses'] as Map?)?[_old]);
@@ -358,7 +358,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     final summary = await explorer.walletSummary(from.address);
     // A Vault has to keep a minimum balance; the rest can go.
     final balance = spendableVfx(balance: _toDouble(summary['balance']), pendingDebit: 0, isVault: isVault);
-    if (balance <= 0) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+    if (balance <= 0) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final fitted = await fitAmountWithFee(
       amount: balance,
       spendable: balance,
@@ -383,7 +383,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
 
   Future<PreparedAccountUpdateStep> _vaultFunds(String toAddress) async {
     final vault = vaultKeypair;
-    if (vault == null) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+    if (vault == null) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final summary = await explorer.walletSummary(vault.address);
     if (summary['activated'] != true || summary['deactivated'] == true) {
       throw const AccountUpdateException(AccountUpdateCopy.errorVaultInactive);
@@ -396,7 +396,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
 
   Future<PreparedAccountUpdateStep> _btc(String? toAddress) async {
     final account = btcAccount;
-    if (account == null || toAddress == null) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+    if (account == null || toAddress == null) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final utxos = await btc.utxos(account.address);
     final total = utxos.fold<int>(0, (sum, u) => sum + (u['value'] as int));
     final feeRate = (await BtcFeeRateService().recommended()).halfHourFee;

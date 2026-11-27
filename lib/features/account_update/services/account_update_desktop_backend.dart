@@ -77,7 +77,7 @@ class AccountUpdateDesktopBackend implements AccountUpdateBackend {
         });
       case AccountUpdateStepKind.token:
         final balance = await _tokenBalance(step.ref);
-        if (balance <= 0) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+        if (balance <= 0) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
         return _broadcastOnly(() async {
           final data = await _NodeCalls('/tkapi/TKV2').text('/TransferToken/${step.ref}/$oldAddress/$to/${formatSendAmount(balance)}');
           _requireSuccess(data);
@@ -106,7 +106,7 @@ class AccountUpdateDesktopBackend implements AccountUpdateBackend {
         return _vfx(to);
       case AccountUpdateStepKind.vaultFunds:
       case AccountUpdateStepKind.btc:
-        throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+        throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     }
   }
 
@@ -192,7 +192,7 @@ class AccountUpdateDesktopBackend implements AccountUpdateBackend {
 
   Future<PreparedAccountUpdateStep> _vfx(String to) async {
     final balance = _toDouble((await explorer.walletSummary(oldAddress))['balance']);
-    if (balance <= 0) throw const AccountUpdateException(AccountUpdateCopy.errorNothingLeft);
+    if (balance <= 0) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final fitted = await fitAmountWithFee(
       amount: balance,
       spendable: balance,

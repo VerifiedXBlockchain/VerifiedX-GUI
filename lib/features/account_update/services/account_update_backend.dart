@@ -34,6 +34,12 @@ class AccountUpdateException implements Exception {
   String toString() => message;
 }
 
+/// The step has nothing to move any more (it left with an earlier step, or
+/// outside the wizard). The engine marks it done rather than stopping.
+class AccountUpdateNothingToMove extends AccountUpdateException {
+  const AccountUpdateNothingToMove(super.message);
+}
+
 /// What one platform does for the account update: read the old account,
 /// build and broadcast each step, and see whether a step's transaction
 /// landed. Every read fails closed (throws) so a network error is never

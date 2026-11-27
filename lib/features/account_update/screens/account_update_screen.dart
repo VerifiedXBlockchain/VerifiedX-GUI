@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/app_constants.dart';
+import '../../../core/components/idle_detector_wrapper.dart';
 import '../../../core/components/buttons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/colors.dart';
@@ -70,51 +71,71 @@ class _AccountUpdateScreenState extends ConsumerState<AccountUpdateScreen> {
     );
   });
 
+  late final StateController<bool> _idleHold;
+
   @override
   void initState() {
     super.initState();
+    _idleHold = ref.read(idleLockHoldProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = ref.read(provider);
       if (state.stage == AccountUpdateStage.execute) {
+        _idleHold.state = true;
         ref.read(provider.notifier).resume();
       } else if (state.stage == AccountUpdateStage.verify) {
+        _idleHold.state = true;
         ref.read(provider.notifier).verify();
       }
     });
   }
 
   @override
+  void dispose() {
+    final hold = _idleHold;
+    Future.microtask(() => hold.state = false);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
+    // Transfers in flight hold the idle lock off; it would close this screen
+    // and stop them. Activity here counts as activity for the lock.
+    ref.listen<bool>(
+        provider.select((s) => s.stage == AccountUpdateStage.execute || s.stage == AccountUpdateStage.verify),
+        (_, running) => ref.read(idleLockHoldProvider.notifier).state = running);
 
-    return Scaffold(
-      backgroundColor: const Color(0xff050505),
-      appBar: AppBar(
-        title: const Text(AccountUpdateCopy.title),
-        backgroundColor: Colors.black,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _StageBody(
-                    state: state,
-                    controller: controller,
-                    platform: widget.platform,
-                    createAccount: widget.createAccount,
-                    oldEmail: widget.oldEmail,
-                  ),
-                  if (state.error != null) ...[
-                    const SizedBox(height: 16),
-                    _Callout(text: state.error!, color: AppColors.getSanguine()),
+    return Listener(
+      onPointerDown: (_) => ref.read(idleActivityProvider.notifier).state++,
+      child: Scaffold(
+        backgroundColor: const Color(0xff050505),
+        appBar: AppBar(
+          title: const Text(AccountUpdateCopy.title),
+          backgroundColor: Colors.black,
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _StageBody(
+                      state: state,
+                      controller: controller,
+                      platform: widget.platform,
+                      createAccount: widget.createAccount,
+                      oldEmail: widget.oldEmail,
+                    ),
+                    if (state.error != null) ...[
+                      const SizedBox(height: 16),
+                      _Callout(text: state.error!, color: AppColors.getSanguine()),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -483,7 +504,8 @@ class _StepTile extends StatelessWidget {
                     style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: Colors.white.withOpacity(0.5)),
                   ),
                 if (slow && step.mayBeInFlight)
-                  Text(AccountUpdateCopy.stillWaiting, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.7))),
+                  Text(AccountUpdateCopy.stillWaiting,
+                      style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.7))),
                 if (step.status == AccountUpdateStepStatus.failed) ...[
                   if (step.error != null)
                     Padding(
