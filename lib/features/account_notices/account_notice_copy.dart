@@ -1,18 +1,22 @@
 /// Every user-facing string for account notices, in one place.
 ///
-/// PLACEHOLDER COPY: final wording is still to be written and translated.
-/// Once it is, move these into the l10n ARB files like the rest of the app.
+/// Approved English copy. Once translated, move these into the l10n ARB
+/// files like the rest of the app.
 class AccountNoticeCopy {
   AccountNoticeCopy._();
 
   static const dialogTitle = 'Account update recommended';
 
   static String dialogBody(int count) => count == 1
-      ? "We've detected that this address may need to be moved to a new one to keep your funds safe."
-      : "We've detected that these addresses may need to be moved to new ones to keep your funds safe.";
+      ? "For your security, we recommend moving this address to a new one. We'll walk you through it in a few minutes."
+      : "For your security, we recommend moving these addresses to new ones. We'll walk you through it in a few minutes.";
 
-  static const dialogFollowUp =
-      'The update takes a few minutes and walks you through each step.';
+  static const learnMore = 'Learn more';
+
+  /// The explainer page for account updates. Not published yet: it goes
+  /// live together with the announcement, so the link is expected to 404
+  /// until then.
+  static const accountNoticeLearnMoreUrl = 'https://verifiedx.io/account-update';
 
   static const start = 'Start';
 
