@@ -41,7 +41,6 @@ abstract class Storage {
       "PENDING_VBTC_WITHDRAWAL_COMPLETIONS";
   static const PENDING_VBTC_FROST_SIGNING_JOBS =
       "PENDING_VBTC_FROST_SIGNING_JOBS";
-  static const ACCOUNT_NOTICE_REMIND_LATER = "ACCOUNT_NOTICE_REMIND_LATER";
   bool isInitialized = false;
 
   Future<void> init();

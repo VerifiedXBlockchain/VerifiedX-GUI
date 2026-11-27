@@ -53,26 +53,25 @@ Future<void> showAccountNoticeDialog(
   WidgetRef ref,
   List<String> addresses,
 ) async {
-  final notifier = ref.read(accountNoticeProvider.notifier);
+  final labels = ref.read(accountNoticeProvider).labels;
   final start = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (dialogContext) => AccountNoticeDialog(addresses: addresses),
+    builder: (dialogContext) => AccountNoticeDialog(addresses: addresses, labels: labels),
   );
 
-  if (start == true) {
-    if (context.mounted) {
-      AccountUpdatePlaceholderScreen.open(context, addresses);
-    }
-  } else {
-    notifier.remindLater(addresses);
+  // "Remind me later" only closes the dialog: it comes back next session
+  // until the address is retired.
+  if (start == true && context.mounted) {
+    AccountUpdatePlaceholderScreen.open(context, addresses);
   }
 }
 
 class AccountNoticeDialog extends StatelessWidget {
   final List<String> addresses;
+  final Map<String, String> labels;
 
-  const AccountNoticeDialog({super.key, required this.addresses});
+  const AccountNoticeDialog({super.key, required this.addresses, this.labels = const {}});
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +92,7 @@ class AccountNoticeDialog extends StatelessWidget {
           children: [
             Text(AccountNoticeCopy.dialogBody(addresses.length)),
             const SizedBox(height: 12),
-            for (final address in addresses) _AddressLine(address: address),
+            for (final address in addresses) _AddressLine(address: address, label: labels[address]),
             const SizedBox(height: 12),
             Text(
               AccountNoticeCopy.dialogFollowUp,
@@ -124,16 +123,27 @@ class AccountNoticeDialog extends StatelessWidget {
 
 class _AddressLine extends StatelessWidget {
   final String address;
+  final String? label;
 
-  const _AddressLine({required this.address});
+  const _AddressLine({required this.address, this.label});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: SelectableText(
-        address,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label != null)
+            Text(
+              label!,
+              style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.7)),
+            ),
+          SelectableText(
+            address,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+          ),
+        ],
       ),
     );
   }

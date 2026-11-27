@@ -3,42 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/web_session_model.dart';
 import '../../../core/providers/web_session_provider.dart';
-import '../../../core/singletons.dart';
-import '../../../core/storage.dart';
 import '../../wallet/providers/wallet_list_provider.dart';
+import '../../web/models/multi_account_instance.dart';
+import '../../web/providers/multi_account_provider.dart';
 import '../account_notice_dev_override.dart';
 import '../models/account_notice.dart';
 import '../services/account_notice_service.dart';
 
 typedef AccountNoticeFetcher = Future<Map<String, AccountNotice?>> Function(
     List<String> addresses);
-
-/// Where "Remind me later" is kept, per address, as the time it was chosen.
-abstract class AccountNoticeRemindLaterStore {
-  Map<String, int> read();
-  void write(Map<String, int> value);
-}
-
-class StorageRemindLaterStore implements AccountNoticeRemindLaterStore {
-  @override
-  Map<String, int> read() {
-    final raw = singleton<Storage>().getMap(Storage.ACCOUNT_NOTICE_REMIND_LATER);
-    if (raw == null) return {};
-    return {
-      for (final entry in raw.entries)
-        if (entry.value is int) entry.key: entry.value as int,
-    };
-  }
-
-  @override
-  void write(Map<String, int> value) {
-    singleton<Storage>()
-        .setMap(Storage.ACCOUNT_NOTICE_REMIND_LATER, value)
-        .catchError((Object e) {
-      print('Could not save account notice reminder: $e');
-    });
-  }
-}
 
 class AccountNoticeState {
   /// Notices shown on this platform, by address, for every address checked
@@ -52,10 +25,15 @@ class AccountNoticeState {
   /// Active notices waiting for the first-detection dialog.
   final List<String> pendingPrompt;
 
+  /// The saved account name for an address, where the wallet has one, so
+  /// the dialog can say which account an address belongs to.
+  final Map<String, String> labels;
+
   const AccountNoticeState({
     this.notices = const {},
     this.currentAddresses = const {},
     this.pendingPrompt = const [],
+    this.labels = const {},
   });
 
   List<AccountNotice> get _current => notices.values
@@ -71,11 +49,13 @@ class AccountNoticeState {
     Map<String, AccountNotice>? notices,
     Set<String>? currentAddresses,
     List<String>? pendingPrompt,
+    Map<String, String>? labels,
   }) {
     return AccountNoticeState(
       notices: notices ?? this.notices,
       currentAddresses: currentAddresses ?? this.currentAddresses,
       pendingPrompt: pendingPrompt ?? this.pendingPrompt,
+      labels: labels ?? this.labels,
     );
   }
 }
@@ -84,8 +64,6 @@ class AccountNoticeState {
 class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
   final AccountNoticeFetcher fetcher;
   final bool isWeb;
-  final AccountNoticeRemindLaterStore remindLaterStore;
-  final DateTime sessionStartedAt;
 
   final Set<String> _checked = {};
   final Set<String> _prompted = {};
@@ -93,16 +71,16 @@ class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
   AccountNoticeNotifier({
     required this.fetcher,
     required this.isWeb,
-    required this.remindLaterStore,
-    DateTime? sessionStartedAt,
-  })  : sessionStartedAt = sessionStartedAt ?? DateTime.now(),
-        super(const AccountNoticeState());
+  }) : super(const AccountNoticeState());
 
   /// Sets the addresses the session holds now and checks the ones not
   /// checked yet this session. Never throws: a failed check means no notice.
-  Future<void> updateAddresses(Iterable<String> addresses) async {
+  Future<void> updateAddresses(
+    Iterable<String> addresses, {
+    Map<String, String> labels = const {},
+  }) async {
     final current = addresses.where((a) => a.isNotEmpty).toSet();
-    state = state.copyWith(currentAddresses: current);
+    state = state.copyWith(currentAddresses: current, labels: labels);
 
     final unchecked = current.where((a) => !_checked.contains(a)).toList();
     if (unchecked.isEmpty) return;
@@ -126,11 +104,9 @@ class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
     }
     if (found.isEmpty) return;
 
-    final remindLater = remindLaterStore.read();
     final toPrompt = found.values
-        .where((n) => n.isActive)
+        .where((n) => n.isActive && !_prompted.contains(n.address))
         .map((n) => n.address)
-        .where((a) => !_prompted.contains(a) && !_remindedThisSession(remindLater[a]))
         .toList();
 
     state = state.copyWith(
@@ -138,10 +114,6 @@ class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
       pendingPrompt: [...state.pendingPrompt, ...toPrompt],
     );
   }
-
-  bool _remindedThisSession(int? remindedAtMs) =>
-      remindedAtMs != null &&
-      remindedAtMs >= sessionStartedAt.millisecondsSinceEpoch;
 
   /// The dialog is up for [addresses]: take them off the queue so it shows
   /// once per session.
@@ -153,15 +125,21 @@ class AccountNoticeNotifier extends StateNotifier<AccountNoticeState> {
     );
   }
 
-  /// "Remind me later": kept per address until the next session.
-  void remindLater(List<String> addresses, {DateTime? now}) {
-    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
-    final stored = remindLaterStore.read();
-    for (final address in addresses) {
-      stored[address] = at;
-    }
-    remindLaterStore.write(stored);
+  /// The account update moved everything off [address]: show it as retired
+  /// from now on. The server's own status catches up separately.
+  void markMigrated(String address) {
+    final notice = state.notices[address];
+    if (notice == null || notice.isMigrated) return;
+    state = state.copyWith(notices: {
+      ...state.notices,
+      address: AccountNotice(
+        address: address,
+        level: notice.level,
+        status: AccountNoticeStatus.migrated,
+      ),
+    });
   }
+
 }
 
 final accountNoticeFetcherProvider = Provider<AccountNoticeFetcher>((ref) {
@@ -172,31 +150,59 @@ final accountNoticeFetcherProvider = Provider<AccountNoticeFetcher>((ref) {
   return service.check;
 });
 
-final accountNoticeRemindLaterStoreProvider =
-    Provider<AccountNoticeRemindLaterStore>((ref) => StorageRemindLaterStore());
+/// Web: the session's VFX and Vault addresses plus those of every saved
+/// account (addresses are stored in the clear; only keys are encrypted), with
+/// the saved account names as labels. Nothing while signed out.
+class AccountNoticeAddresses {
+  final List<String> addresses;
+  final Map<String, String> labels;
 
-/// Web: the session's VFX address and its Vault address. Desktop: every VFX
-/// and Vault address in the wallet list, so a key imported or an address
-/// created later is checked too.
-List<String> accountNoticeAddressesWeb(WebSessionModel session) => [
-      if (session.keypair != null) session.keypair!.address,
-      if (session.raKeypair != null) session.raKeypair!.address,
-    ];
+  const AccountNoticeAddresses(this.addresses, [this.labels = const {}]);
+}
+
+AccountNoticeAddresses accountNoticeAddressesWeb(
+  WebSessionModel session,
+  List<MultiAccountInstance> savedAccounts,
+) {
+  if (!session.isAuthenticated) {
+    return const AccountNoticeAddresses([]);
+  }
+  final addresses = <String>[
+    if (session.keypair != null) session.keypair!.address,
+    if (session.raKeypair != null) session.raKeypair!.address,
+  ];
+  final labels = <String, String>{};
+  for (final account in savedAccounts) {
+    for (final address in [account.keypair?.address, account.raKeypair?.address]) {
+      if (address == null || address.isEmpty) continue;
+      if (!addresses.contains(address)) addresses.add(address);
+      final name = account.name;
+      if (name != null && name.isNotEmpty) labels[address] = name;
+    }
+  }
+  return AccountNoticeAddresses(addresses, labels);
+}
 
 final accountNoticeProvider =
     StateNotifierProvider<AccountNoticeNotifier, AccountNoticeState>((ref) {
   final notifier = AccountNoticeNotifier(
     fetcher: ref.watch(accountNoticeFetcherProvider),
     isWeb: kIsWeb,
-    remindLaterStore: ref.watch(accountNoticeRemindLaterStoreProvider),
   );
 
   if (kIsWeb) {
-    ref.listen<List<String>>(
-      webSessionProvider.select(accountNoticeAddressesWeb),
-      (_, addresses) => notifier.updateAddresses(addresses),
-      fireImmediately: true,
-    );
+    void refresh() {
+      final found = accountNoticeAddressesWeb(
+        ref.read(webSessionProvider),
+        ref.read(multiAccountProvider),
+      );
+      notifier.updateAddresses(found.addresses, labels: found.labels);
+    }
+
+    ref.listen(webSessionProvider.select((s) => '${s.isAuthenticated}|${s.keypair?.address}|${s.raKeypair?.address}'),
+        (_, __) => refresh());
+    ref.listen(multiAccountProvider, (_, __) => refresh());
+    refresh();
   } else {
     ref.listen<List<String>>(
       walletListProvider.select((wallets) => wallets.map((w) => w.address).toList()),

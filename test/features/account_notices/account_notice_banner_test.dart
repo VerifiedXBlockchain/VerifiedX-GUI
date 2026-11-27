@@ -8,24 +8,12 @@ import 'package:rbx_wallet/features/account_notices/models/account_notice.dart';
 import 'package:rbx_wallet/features/account_notices/providers/account_notice_provider.dart';
 import 'package:rbx_wallet/features/account_notices/screens/account_update_placeholder_screen.dart';
 
-class _MemoryRemindLater implements AccountNoticeRemindLaterStore {
-  Map<String, int> value = {};
-
-  @override
-  Map<String, int> read() => Map.of(value);
-
-  @override
-  void write(Map<String, int> value) => this.value = Map.of(value);
-}
-
 void main() {
-  late _MemoryRemindLater remindLater;
   late AccountNoticeNotifier notifier;
 
   AccountNoticeNotifier build(Map<String, AccountNotice?> results) => AccountNoticeNotifier(
         fetcher: (_) async => results,
         isWeb: true,
-        remindLaterStore: remindLater,
       );
 
   Future<void> pump(WidgetTester tester) async {
@@ -40,9 +28,7 @@ void main() {
     ));
   }
 
-  setUp(() => remindLater = _MemoryRemindLater());
-
-  testWidgets('first detection opens the dialog once; remind me later keeps the banner', (tester) async {
+  testWidgets('first detection opens the dialog once; remind me later closes it and keeps the banner', (tester) async {
     notifier = build({
       'xA': const AccountNotice(address: 'xA', level: AccountNoticeLevel.high, status: AccountNoticeStatus.active),
     });
@@ -57,7 +43,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountNoticeDialog), findsNothing);
-    expect(remindLater.value.keys, ['xA']);
     expect(find.text(AccountNoticeCopy.bannerTitle), findsOneWidget);
 
     await notifier.updateAddresses(['xA']);
@@ -77,7 +62,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AccountUpdatePlaceholderScreen), findsOneWidget);
-    expect(remindLater.value, isEmpty);
   });
 
   testWidgets('a retired address shows the quiet note and no dialog', (tester) async {

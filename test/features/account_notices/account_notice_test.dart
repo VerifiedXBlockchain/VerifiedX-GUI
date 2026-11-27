@@ -3,7 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rbx_wallet/core/models/web_session_model.dart';
 import 'package:rbx_wallet/core/services/base_service.dart';
+import 'package:rbx_wallet/features/keygen/models/keypair.dart';
+import 'package:rbx_wallet/features/web/models/multi_account_instance.dart';
 import 'package:rbx_wallet/features/account_notices/account_notice_dev_override.dart';
 import 'package:rbx_wallet/features/account_notices/models/account_notice.dart';
 import 'package:rbx_wallet/features/account_notices/providers/account_notice_provider.dart';
@@ -40,37 +43,25 @@ class _NoticeApi implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-class _MemoryRemindLater implements AccountNoticeRemindLaterStore {
-  Map<String, int> value = {};
-
-  @override
-  Map<String, int> read() => Map.of(value);
-
-  @override
-  void write(Map<String, int> value) => this.value = Map.of(value);
-}
-
 const _high = {'level': 'high', 'status': 'active'};
 const _medium = {'level': 'medium', 'status': 'active'};
 const _low = {'level': 'low', 'status': 'active'};
 const _retired = {'level': 'high', 'status': 'migrated'};
 
+Keypair _keypair(String address) => Keypair(private: '', address: address, public: '');
+
 List<String> _addresses(int count) => [for (var i = 0; i < count; i++) 'xAddr$i'];
 
 void main() {
   late _NoticeApi api;
-  late _MemoryRemindLater remindLater;
   final service = AccountNoticeService(hostOverride: 'https://notices.test');
 
-  AccountNoticeNotifier notifier({required bool isWeb, DateTime? sessionStartedAt}) => AccountNoticeNotifier(
+  AccountNoticeNotifier notifier({required bool isWeb}) => AccountNoticeNotifier(
         fetcher: service.check,
         isWeb: isWeb,
-        remindLaterStore: remindLater,
-        sessionStartedAt: sessionStartedAt,
       );
 
   setUp(() {
-    remindLater = _MemoryRemindLater();
     BaseService.suppressErrors = true;
   });
 
@@ -156,7 +147,6 @@ void main() {
       final n = AccountNoticeNotifier(
         fetcher: (_) async => throw StateError('down'),
         isWeb: true,
-        remindLaterStore: remindLater,
       );
       await n.updateAddresses(['xA']);
       expect(n.debugState.active, isEmpty);
@@ -214,22 +204,32 @@ void main() {
       expect(api.requests, hasLength(2));
     });
 
-    test('remind me later holds the dialog for this session, not the next', () async {
+    test('a retired address after the update shows as migrated', () async {
       useApi(_NoticeApi({'xA': _high}));
-      final start = DateTime(2026, 11, 27, 10);
-      final first = notifier(isWeb: true, sessionStartedAt: start);
-      first.remindLater(['xA'], now: start.add(const Duration(minutes: 1)));
+      final n = notifier(isWeb: true);
+      await n.updateAddresses(['xA']);
+      n.markMigrated('xA');
 
-      // Same session (the notifier rebuilt, say): no dialog, banner still up.
-      final sameSession = notifier(isWeb: true, sessionStartedAt: start);
-      await sameSession.updateAddresses(['xA']);
-      expect(sameSession.debugState.pendingPrompt, isEmpty);
-      expect(sameSession.debugState.active.single.address, 'xA');
+      expect(n.debugState.active, isEmpty);
+      expect(n.debugState.migrated.single.address, 'xA');
+    });
 
-      // Next session: the dialog comes back.
-      final nextSession = notifier(isWeb: true, sessionStartedAt: start.add(const Duration(hours: 1)));
-      await nextSession.updateAddresses(['xA']);
-      expect(nextSession.debugState.pendingPrompt, ['xA']);
+    test('web checks every saved account and keeps their names', () {
+      final found = accountNoticeAddressesWeb(
+        WebSessionModel(isAuthenticated: true, keypair: _keypair('xActive'), raKeypair: null),
+        [
+          MultiAccountInstance(id: 1, keypair: _keypair('xActive'), raKeypair: null, btcKeypair: null, name: 'Main'),
+          MultiAccountInstance(id: 2, keypair: _keypair('xOther'), raKeypair: null, btcKeypair: null, name: 'Savings'),
+        ],
+      );
+      expect(found.addresses, ['xActive', 'xOther']);
+      expect(found.labels, {'xActive': 'Main', 'xOther': 'Savings'});
+
+      final signedOut = accountNoticeAddressesWeb(
+        WebSessionModel(isAuthenticated: false, keypair: _keypair('xActive')),
+        [MultiAccountInstance(id: 2, keypair: _keypair('xOther'), raKeypair: null, btcKeypair: null)],
+      );
+      expect(signedOut.addresses, isEmpty);
     });
   });
 
