@@ -22,6 +22,7 @@ import '../../core/components/currency_segmented_button.dart';
 import '../block/latest_block.dart';
 import '../misc/providers/global_balances_expanded_provider.dart';
 import '../validator/screens/validator_screen.dart';
+import '../account_notices/components/account_notice_banner.dart';
 import 'components/chain_rebuild_banner.dart';
 import 'components/root_container_balance_row.dart';
 import 'components/root_container_rotating_cube.dart';
@@ -316,6 +317,7 @@ class _LayoutState extends State<_Layout> {
                             height: 57,
                           ),
                           const ChainRebuildBanner(),
+                          const AccountNoticeBanner(),
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(),
