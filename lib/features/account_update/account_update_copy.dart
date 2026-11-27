@@ -80,6 +80,14 @@ class AccountUpdateCopy {
       'Vault account funds arrive after its 24-hour hold. The Vault account keeps the 0.5 VFX it must always hold.';
   static const btcBelowMinimum = 'The BTC balance is too small to move; the network fee would take most of it.';
   static const btcNote = 'BTC goes to the Bitcoin address of your new account.';
+  static String nftRow(String name) => '"$name"';
+  static String tokenOwnerRow(String ticker) => 'Ownership of $ticker';
+  static String tokenRow(String amount, String ticker) => '$amount $ticker';
+  static String vbtcRow(String amount, String name) => '$amount vBTC ($name)';
+  static String vaultFundsRow(String amount, String minimum) => '$amount VFX ($minimum VFX must stay)';
+  static String btcRow(String amount, int? feeSats) =>
+      feeSats == null ? '$amount BTC' : '$amount BTC (network fee about $feeSats sats)';
+  static String vfxRow(String amount) => 'about $amount VFX';
   static const startTransfers = 'Start transfers';
 
   // Execute

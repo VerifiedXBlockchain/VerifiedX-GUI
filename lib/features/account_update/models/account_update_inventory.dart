@@ -66,6 +66,11 @@ class AccountUpdateInventory {
   /// The web wallet's derived Bitcoin account, in satoshis.
   final int btcSats;
 
+  /// What sweeping [btcSats] would cost in network fees, in satoshis, at the
+  /// rate quoted when the account was read. Null when there is nothing to
+  /// sweep or no quote.
+  final int? btcFeeSats;
+
   const AccountUpdateInventory({
     required this.vfxBalance,
     this.vfxLocked = 0,
@@ -76,6 +81,7 @@ class AccountUpdateInventory {
     this.vaultAccountBalance = 0,
     this.vaultAccountActive = false,
     this.btcSats = 0,
+    this.btcFeeSats,
   });
 
   /// True when nothing the update moves is left. VFX up to [vfxDust] and
@@ -183,6 +189,11 @@ const int kTxOverheadVbytes = 10;
 /// Outputs below this are refused by Bitcoin relay rules (P2WPKH dust).
 const int kBtcDustSats = 294;
 
+/// The fee the web wallet's Bitcoin library charges to spend [utxoCount]
+/// UTXOs at [feeRate] sat/vB (it always sizes for a change output).
+int btcSweepFeeSats({required int utxoCount, required int feeRate}) =>
+    (utxoCount * kP2wpkhInputVbytes + 2 * kP2wpkhOutputVbytes + kTxOverheadVbytes) * feeRate;
+
 /// What a sweep of every UTXO sends, in satoshis, with the fee the web
 /// wallet's Bitcoin library charges for it.
 ///
@@ -196,7 +207,6 @@ int? btcSweepAmountSats({
   required int feeRate,
 }) {
   if (utxoCount <= 0 || totalSats <= 0) return null;
-  final vbytes = utxoCount * kP2wpkhInputVbytes + 2 * kP2wpkhOutputVbytes + kTxOverheadVbytes;
-  final amount = totalSats - vbytes * feeRate;
+  final amount = totalSats - btcSweepFeeSats(utxoCount: utxoCount, feeRate: feeRate);
   return amount > kBtcDustSats ? amount : null;
 }

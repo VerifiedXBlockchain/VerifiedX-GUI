@@ -236,6 +236,10 @@ void main() {
       expect(btcSweepAmountSats(totalSats: 50000, utxoCount: 2, feeRate: 5), 48960);
     });
 
+    test('quotes the fee the plan shows', () {
+      expect(btcSweepFeeSats(utxoCount: 2, feeRate: 5), 1040);
+    });
+
     test('returns null when only dust would be left', () {
       expect(btcSweepAmountSats(totalSats: 900, utxoCount: 1, feeRate: 5), isNull);
       expect(btcSweepAmountSats(totalSats: 0, utxoCount: 0, feeRate: 5), isNull);

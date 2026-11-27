@@ -492,8 +492,15 @@ Future<AccountUpdateInventory> readAccountUpdateInventory({
   }
 
   var btcSats = 0;
+  int? btcFeeSats;
   if (btcAddress != null) {
-    btcSats = await (btc ?? AccountUpdateBtcReader()).balanceSats(btcAddress);
+    final reader = btc ?? AccountUpdateBtcReader();
+    btcSats = await reader.balanceSats(btcAddress);
+    if (btcSats > 0) {
+      final utxos = await reader.utxos(btcAddress);
+      final feeRate = (await BtcFeeRateService().recommended()).halfHourFee;
+      btcFeeSats = btcSweepFeeSats(utxoCount: utxos.length, feeRate: feeRate);
+    }
   }
 
   return AccountUpdateInventory(
@@ -506,5 +513,6 @@ Future<AccountUpdateInventory> readAccountUpdateInventory({
     vaultAccountBalance: vaultBalance,
     vaultAccountActive: vaultActive,
     btcSats: btcSats,
+    btcFeeSats: btcFeeSats,
   );
 }

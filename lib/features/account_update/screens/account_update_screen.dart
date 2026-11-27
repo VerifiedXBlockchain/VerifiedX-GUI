@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/app_constants.dart';
 import '../../../core/components/buttons.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/colors.dart';
 import '../../account_notices/providers/account_notice_provider.dart';
 import '../../send/send_amount.dart';
+import '../../web/utils/pending_debits.dart';
 import '../account_update_copy.dart';
 import '../account_update_engine.dart';
 import '../models/account_update_inventory.dart';
@@ -357,7 +359,7 @@ class _PlanStage extends StatelessWidget {
       body: [
         const Text(AccountUpdateCopy.planBody),
         const SizedBox(height: 12),
-        for (final step in steps) _Row(_kindLabel(step.kind), step.label),
+        for (final step in steps) _Row(_kindLabel(step.kind), _planValue(step, inv, arrives)),
         if (inv.domain != null)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -572,6 +574,31 @@ class _DoneStageState extends State<_DoneStage> {
         ),
       ],
     );
+  }
+}
+
+final _amountFormat = NumberFormat('#,##0.########', 'en_US');
+
+/// What a plan row moves, with its amount.
+String _planValue(AccountUpdateStep step, AccountUpdateInventory inv, double vfxArrives) {
+  switch (step.kind) {
+    case AccountUpdateStepKind.nft:
+      return AccountUpdateCopy.nftRow(step.label);
+    case AccountUpdateStepKind.tokenOwnership:
+      return AccountUpdateCopy.tokenOwnerRow(step.label);
+    case AccountUpdateStepKind.token:
+      return AccountUpdateCopy.tokenRow(_amountFormat.format(step.amount), step.label);
+    case AccountUpdateStepKind.vbtc:
+      return AccountUpdateCopy.vbtcRow(formatSendAmount(step.amount), step.label);
+    case AccountUpdateStepKind.vaultFunds:
+      return AccountUpdateCopy.vaultFundsRow(formatSendAmount(step.amount), formatSendAmount(kVaultMinimumBalance));
+    case AccountUpdateStepKind.btc:
+      return AccountUpdateCopy.btcRow(step.amount.toStringAsFixed(8), inv.btcFeeSats);
+    case AccountUpdateStepKind.vfx:
+      return AccountUpdateCopy.vfxRow(formatSendAmount(double.parse(vfxArrives.toStringAsFixed(5))));
+    case AccountUpdateStepKind.domain:
+    case AccountUpdateStepKind.vaultOwnership:
+      return step.label;
   }
 }
 
