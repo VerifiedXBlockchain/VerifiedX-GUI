@@ -89,121 +89,139 @@ class WebHomeScreen extends BaseScreen {
 
     return Stack(
       children: [
-        Column(
-          children: [
-            // Padding(
-            //   padding: const EdgeInsets.all(0),
-            //   child: Column(
-            //     mainAxisSize: MainAxisSize.min,
-            //     children: const [
-            //       SizedBox(height: 4),
-            //       WebWalletDetails(),
-            //       SizedBox(height: 32),
-            //     ],
-            //   ),
-            // ),
-            const _Brand(),
+        // Scrolls when the screen is too short for everything (a short phone,
+        // or a notice banner above the dashboard taking some of the height);
+        // otherwise fills the height as before.
+        LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
+                    // Padding(
+                    //   padding: const EdgeInsets.all(0),
+                    //   child: Column(
+                    //     mainAxisSize: MainAxisSize.min,
+                    //     children: const [
+                    //       SizedBox(height: 4),
+                    //       WebWalletDetails(),
+                    //       SizedBox(height: 32),
+                    //     ],
+                    //   ),
+                    // ),
+                    const _Brand(),
 
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: WebMobileAccountInfo(),
-              ),
-            ),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    AppLocalizations.of(context).r3eCoinPrices,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white,
-                      letterSpacing: 1,
-                      decoration: TextDecoration.underline,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: WebMobileAccountInfo(),
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 4,
-                  ),
-                  Semantics(
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () {
-                        ref
-                            .read(currencySegementedButtonProvider.notifier)
-                            .set(CurrencyType.vfx);
-                        Navigator.of(webDashboardScaffoldKey.currentContext!)
-                            .push(
-                          MaterialPageRoute(
-                            fullscreenDialog: true,
-                            builder: (_) => WebPriceChartScreen(
-                              isBtc: false,
+
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context).r3eCoinPrices,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white,
+                              letterSpacing: 1,
+                              decoration: TextDecoration.underline,
                             ),
                           ),
-                        );
-                      },
-                      child: CoinPriceSummary(
-                        mini: true,
-                        type: CoinPriceSummaryType.vfx,
-                        actions: [
-                          AppButton(
-                            onPressed: () async {
-                              AccountUtils.getCoin(
-                                  context, ref, VfxOrBtcOption.vfx);
-                            },
-                            variant: AppColorVariant.Secondary,
-                            type: AppButtonType.Outlined,
-                            label: AppLocalizations.of(context).bw2StepGetVfx,
+                          SizedBox(
+                            height: 4,
                           ),
+                          Semantics(
+                            button: true,
+                            child: GestureDetector(
+                              onTap: () {
+                                ref
+                                    .read(currencySegementedButtonProvider
+                                        .notifier)
+                                    .set(CurrencyType.vfx);
+                                Navigator.of(
+                                        webDashboardScaffoldKey.currentContext!)
+                                    .push(
+                                  MaterialPageRoute(
+                                    fullscreenDialog: true,
+                                    builder: (_) => WebPriceChartScreen(
+                                      isBtc: false,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: CoinPriceSummary(
+                                mini: true,
+                                type: CoinPriceSummaryType.vfx,
+                                actions: [
+                                  AppButton(
+                                    onPressed: () async {
+                                      AccountUtils.getCoin(
+                                          context, ref, VfxOrBtcOption.vfx);
+                                    },
+                                    variant: AppColorVariant.Secondary,
+                                    type: AppButtonType.Outlined,
+                                    label: AppLocalizations.of(context)
+                                        .bw2StepGetVfx,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 16,
+                          ),
+                          Semantics(
+                            button: true,
+                            child: GestureDetector(
+                              onTap: () {
+                                ref
+                                    .read(currencySegementedButtonProvider
+                                        .notifier)
+                                    .set(CurrencyType.btc);
+                                Navigator.of(
+                                        webDashboardScaffoldKey.currentContext!)
+                                    .push(
+                                  MaterialPageRoute(
+                                    fullscreenDialog: true,
+                                    builder: (_) => WebPriceChartScreen(
+                                      isBtc: true,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: CoinPriceSummary(
+                                mini: true,
+                                type: CoinPriceSummaryType.btc,
+                                actions: [
+                                  AppButton(
+                                    onPressed: () {
+                                      AccountUtils.getCoin(
+                                          context, ref, VfxOrBtcOption.btc);
+                                    },
+                                    label:
+                                        AppLocalizations.of(context).r3eGetBtc,
+                                    variant: AppColorVariant.Btc,
+                                    type: AppButtonType.Outlined,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const _Actions(),
                         ],
                       ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 16,
-                  ),
-                  Semantics(
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () {
-                        ref
-                            .read(currencySegementedButtonProvider.notifier)
-                            .set(CurrencyType.btc);
-                        Navigator.of(webDashboardScaffoldKey.currentContext!)
-                            .push(
-                          MaterialPageRoute(
-                            fullscreenDialog: true,
-                            builder: (_) => WebPriceChartScreen(
-                              isBtc: true,
-                            ),
-                          ),
-                        );
-                      },
-                      child: CoinPriceSummary(
-                        mini: true,
-                        type: CoinPriceSummaryType.btc,
-                        actions: [
-                          AppButton(
-                            onPressed: () {
-                              AccountUtils.getCoin(
-                                  context, ref, VfxOrBtcOption.btc);
-                            },
-                            label: AppLocalizations.of(context).r3eGetBtc,
-                            variant: AppColorVariant.Btc,
-                            type: AppButtonType.Outlined,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const _Actions(),
-                ],
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ),
         if (visibilityState != null)
           GestureDetector(
@@ -495,7 +513,8 @@ class _Actions extends BaseComponent {
                               child: Semantics(
                                 button: true,
                                 child: ListTile(
-                                    title: Text(AppLocalizations.of(context).homeJoinDiscord),
+                                    title: Text(AppLocalizations.of(context)
+                                        .homeJoinDiscord),
                                     leading: Icon(
                                       FontAwesomeIcons.discord,
                                       size: 18,
@@ -504,7 +523,8 @@ class _Actions extends BaseComponent {
                                       launchUrlString(
                                           "https://discord.gg/7cd5ebDQCj");
                                     },
-                                    trailing: Icon(Icons.open_in_new, size: 16)),
+                                    trailing:
+                                        Icon(Icons.open_in_new, size: 16)),
                               ),
                             ),
                             SizedBox(
@@ -515,14 +535,16 @@ class _Actions extends BaseComponent {
                               child: Semantics(
                                 button: true,
                                 child: ListTile(
-                                    title: Text(AppLocalizations.of(context).homeVisitWebsite),
+                                    title: Text(AppLocalizations.of(context)
+                                        .homeVisitWebsite),
                                     leading: Icon(
                                       Icons.link,
                                     ),
                                     onTap: () {
                                       launchUrlString("https://verifiedx.io");
                                     },
-                                    trailing: Icon(Icons.open_in_new, size: 16)),
+                                    trailing:
+                                        Icon(Icons.open_in_new, size: 16)),
                               ),
                             ),
                             SizedBox(
@@ -533,7 +555,8 @@ class _Actions extends BaseComponent {
                               child: Semantics(
                                 button: true,
                                 child: ListTile(
-                                    title: Text(AppLocalizations.of(context).homeReadDocs),
+                                    title: Text(AppLocalizations.of(context)
+                                        .homeReadDocs),
                                     leading: Icon(
                                       Icons.read_more,
                                     ),
@@ -541,7 +564,8 @@ class _Actions extends BaseComponent {
                                       launchUrlString(
                                           "https://docs.verifiedx.io");
                                     },
-                                    trailing: Icon(Icons.open_in_new, size: 16)),
+                                    trailing:
+                                        Icon(Icons.open_in_new, size: 16)),
                               ),
                             )
                           ],
@@ -571,15 +595,18 @@ class _Actions extends BaseComponent {
                   onPressed: () async {
                     final sig = await PromptModal.show(
                       title: AppLocalizations.of(context).homeValidateOwnership,
-                      body: AppLocalizations.of(context).homeValidateOwnershipBody,
-                      validator: (val) =>
-                          formValidatorNotEmpty(val, AppLocalizations.of(context).homeSignatureLabel),
-                      labelText: AppLocalizations.of(context).homeSignatureLabel,
+                      body: AppLocalizations.of(context)
+                          .homeValidateOwnershipBody,
+                      validator: (val) => formValidatorNotEmpty(
+                          val, AppLocalizations.of(context).homeSignatureLabel),
+                      labelText:
+                          AppLocalizations.of(context).homeSignatureLabel,
                     );
                     if (sig != null && sig.isNotEmpty) {
                       final components = sig.split("<>");
                       if (components.length != 4) {
-                        Toast.error(AppLocalizations.of(context).homeInvalidSignature);
+                        Toast.error(
+                            AppLocalizations.of(context).homeInvalidSignature);
                         return;
                       }
 
@@ -596,10 +623,13 @@ class _Actions extends BaseComponent {
                           ? Theme.of(context).colorScheme.success
                           : Theme.of(context).colorScheme.danger;
                       final iconData = verified ? Icons.check : Icons.close;
-                      final title = verified ? AppLocalizations.of(context).homeVerified : AppLocalizations.of(context).homeNotVerified;
+                      final title = verified
+                          ? AppLocalizations.of(context).homeVerified
+                          : AppLocalizations.of(context).homeNotVerified;
                       final subtitle = verified
                           ? AppLocalizations.of(context).homeOwnershipVerified
-                          : AppLocalizations.of(context).homeOwnershipNotVerified;
+                          : AppLocalizations.of(context)
+                              .homeOwnershipNotVerified;
                       final body = verified
                           ? "$address\n${AppLocalizations.of(context).homeOwns}\n$scId"
                           : "$address\n${AppLocalizations.of(context).homeDoesNotOwn}\n$scId";
