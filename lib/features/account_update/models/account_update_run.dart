@@ -130,6 +130,10 @@ class AccountUpdateRun {
   /// Set once the closing inventory found the old addresses empty.
   final bool verified;
 
+  /// The destination is an account the user already had, not one made by
+  /// this update.
+  final bool existingDestination;
+
   const AccountUpdateRun({
     required this.oldAddress,
     required this.newAddress,
@@ -139,6 +143,7 @@ class AccountUpdateRun {
     this.oldBtcAddress,
     this.newBtcAddress,
     this.verified = false,
+    this.existingDestination = false,
   });
 
   bool get allStepsDone => steps.every((s) => s.isDone);
@@ -167,6 +172,7 @@ class AccountUpdateRun {
       steps: steps ?? this.steps,
       startedAt: startedAt,
       verified: verified ?? this.verified,
+      existingDestination: existingDestination,
     );
   }
 
@@ -179,6 +185,7 @@ class AccountUpdateRun {
         'steps': steps.map((s) => s.toJson()).toList(),
         'startedAt': startedAt.toIso8601String(),
         'verified': verified,
+        'existingDestination': existingDestination,
       };
 
   factory AccountUpdateRun.fromJson(Map<String, dynamic> json) {
@@ -193,6 +200,7 @@ class AccountUpdateRun {
           .toList(),
       startedAt: DateTime.parse(json['startedAt'] as String),
       verified: json['verified'] == true,
+      existingDestination: json['existingDestination'] == true,
     );
   }
 }

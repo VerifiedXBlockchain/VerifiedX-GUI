@@ -46,20 +46,22 @@ class _Platform implements AccountUpdatePlatform {
   @override
   String get oldAddress => 'xOld';
   @override
-  String? get oldVaultAddress => null;
+  String? get oldVaultAddress => 'xOldVault';
   @override
-  String? get oldBtcAddress => null;
+  String? get oldBtcAddress => movesBtc ? 'tb1qold' : null;
   @override
   bool get movesVaultAccount => false;
   @override
-  bool get movesBtc => false;
+  bool movesBtc = false;
   @override
   String get backupActionLabel => 'Copy';
 
   @override
   Future<void> keepNewAccount() async => kept = true;
   @override
-  Future<bool> openNewAccount() async => true;
+  Future<bool> openNewAccount(String address) async => true;
+  @override
+  List<AccountUpdateExistingAccount> existingAccounts() => const [];
   @override
   void downloadBackup() {}
 }
@@ -110,6 +112,59 @@ void main() {
       expect(await c.acceptDestination(const AccountUpdateDestination(address: 'xNew')), isTrue);
       expect(c.debugState.stage, AccountUpdateStage.backup);
       expect(c.debugState.destination!.address, 'xNew');
+    });
+  });
+
+  group('an account the user already has', () {
+    const mine = AccountUpdateDestination(address: 'xMine', existing: true);
+
+    test('skips the backup and goes straight to the plan', () async {
+      platform.backend.next = const AccountUpdateInventory(vfxBalance: 3);
+      final c = controller();
+      await c.loadInventory();
+      expect(await c.acceptDestination(mine), isTrue);
+      expect(c.debugState.stage, AccountUpdateStage.plan);
+      expect(platform.kept, isFalse);
+
+      platform.backend.next = const AccountUpdateInventory(vfxBalance: 0);
+      await c.start();
+      expect(store.run!.newAddress, 'xMine');
+      expect(store.run!.existingDestination, isTrue);
+      expect(AccountUpdateRun.fromJson(store.run!.toJson()).existingDestination, isTrue);
+      expect(c.debugState.stage, AccountUpdateStage.done);
+    });
+
+    test('is refused when the notices service flags it too', () async {
+      answer = (a) => {a.first: const AccountNotice(address: 'xMine', level: AccountNoticeLevel.high, status: AccountNoticeStatus.active)};
+      final c = controller();
+      expect(await c.acceptDestination(mine), isFalse);
+      expect(c.debugState.error, AccountUpdateCopy.existingFlagged);
+    });
+
+    test('is refused once retired by an earlier update', () async {
+      answer = (a) => {a.first: const AccountNotice(address: 'xMine', level: AccountNoticeLevel.high, status: AccountNoticeStatus.migrated)};
+      final c = controller();
+      expect(await c.acceptDestination(mine), isFalse);
+    });
+
+    test('cannot be the old address or its Vault account', () async {
+      final c = controller();
+      for (final address in ['xOld', 'xOldVault']) {
+        expect(await c.acceptDestination(AccountUpdateDestination(address: address, existing: true)), isFalse);
+        expect(c.debugState.error, AccountUpdateCopy.existingSame);
+      }
+    });
+
+    test('needs a Bitcoin address when there is BTC to move, and not the old one', () async {
+      platform.movesBtc = true;
+      platform.backend.next = const AccountUpdateInventory(vfxBalance: 1, btcSats: 500000);
+      final c = controller();
+      await c.loadInventory();
+      expect(await c.acceptDestination(mine), isFalse);
+      expect(c.debugState.error, AccountUpdateCopy.existingNeedsBtc);
+      expect(await c.acceptDestination(const AccountUpdateDestination(address: 'xMine', btcAddress: 'tb1qold', existing: true)), isFalse);
+      expect(c.debugState.error, AccountUpdateCopy.existingBtcSame);
+      expect(await c.acceptDestination(const AccountUpdateDestination(address: 'xMine', btcAddress: 'tb1qmine', existing: true)), isTrue);
     });
   });
 

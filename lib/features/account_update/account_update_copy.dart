@@ -10,7 +10,7 @@ class AccountUpdateCopy {
   // Explain
   static const explainTitle = 'Move to a new account';
   static const explainBody =
-      "We'll create a new account for you and move everything from this one into it: domains, NFTs, tokens, vBTC and your balances. You keep full control the whole time; nothing leaves your wallet except the transfers you approve here.";
+      "We'll move everything from this account to a new one, or to another account of yours: domains, NFTs, tokens, vBTC and your balances. You keep full control the whole time; nothing leaves your wallet except the transfers you approve here.";
   static const explainOldAddress = 'Account to update';
   static const explainOtherAccount =
       'This address belongs to another saved account. Switch to that account first, then start the update from there.';
@@ -46,6 +46,25 @@ class AccountUpdateCopy {
   static const newAddressFlagged = 'That address also needs an update. Choose a different password or a recovery phrase.';
   static const newAddressCheckFailed =
       "We couldn't confirm the new address is ready. Check your connection and try again.";
+  static const useExisting = 'Use an account I already have';
+  static const existingTitle = 'Move to an account you already have';
+  static const existingBody =
+      'Pick another account in this wallet, or enter an address you control. It is checked before anything is sent.';
+  static const existingOther = 'Another address';
+  static const existingAddressLabel = 'Address';
+  static const existingAddressInvalid = 'Enter a full VFX address. Vault account addresses cannot be used.';
+  static const existingBtcLabel = 'Bitcoin address for your BTC';
+  static const existingBtcHint = 'This account holds BTC, so it needs a Bitcoin address you control.';
+  static const existingBtcInvalid = 'Enter a full Bitcoin address.';
+  static const existingConfirm = 'I control this address and its keys are backed up';
+  static const existingNone = 'No other accounts in this wallet.';
+  static const useThisAccount = 'Use this account';
+  static const cancel = 'Cancel';
+  static const existingSame = 'That is the account you are updating. Choose a different one.';
+  static const existingFlagged =
+      'That address also needs an update, so it cannot receive these assets. Choose another account or create a new one.';
+  static const existingBtcSame = 'That Bitcoin address is the one you are moving from. Choose a different one.';
+  static const existingNeedsBtc = 'This account holds BTC. Add a Bitcoin address you control to move it to.';
   static const encryptionPasswordTitle = 'Protect the new account';
   static const encryptionPasswordMessage = 'This password unlocks the new account in this browser.';
 
@@ -111,6 +130,11 @@ class AccountUpdateCopy {
   static const doneBody =
       'Everything has moved to your new account. The old address is now retired: do not receive funds there. Update anywhere you shared it.';
   static const switchToNew = 'Open my new account';
+  static const doneExistingBody =
+      'Everything has moved to the account below. The old address is now retired: do not receive funds there. Update anywhere you shared it.';
+  static const switchToExisting = 'Open that account';
+  static const switchFromMenu = 'Switch to it from the account menu.';
+  static const destinationAddress = 'Moved to';
 
   static const next = 'Continue';
   static const back = 'Back';

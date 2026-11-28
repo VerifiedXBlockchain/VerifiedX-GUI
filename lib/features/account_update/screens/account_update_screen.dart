@@ -179,6 +179,7 @@ class _StageBody extends StatelessWidget {
         return _NewAccountStage(
           state: state,
           controller: controller,
+          platform: platform,
           createAccount: createAccount,
           oldEmail: oldEmail,
         );
@@ -265,12 +266,14 @@ class _InventoryList extends StatelessWidget {
 class _NewAccountStage extends StatelessWidget {
   final AccountUpdateState state;
   final AccountUpdateController controller;
+  final AccountUpdatePlatform platform;
   final AccountUpdateCreator createAccount;
   final String? oldEmail;
 
   const _NewAccountStage({
     required this.state,
     required this.controller,
+    required this.platform,
     required this.createAccount,
     required this.oldEmail,
   });
@@ -279,6 +282,17 @@ class _NewAccountStage extends StatelessWidget {
   Widget build(BuildContext context) {
     Future<void> create(bool useEmail) async {
       final destination = await createAccount(context, controller, useEmail: useEmail);
+      if (destination != null) await controller.acceptDestination(destination);
+    }
+
+    Future<void> useExisting() async {
+      final destination = await showDialog<AccountUpdateDestination>(
+        context: context,
+        builder: (_) => ExistingAccountDialog(
+          accounts: platform.existingAccounts(),
+          needsBtc: controller.needsBtcDestination,
+        ),
+      );
       if (destination != null) await controller.acceptDestination(destination);
     }
 
@@ -304,6 +318,160 @@ class _NewAccountStage extends StatelessWidget {
             disabled: state.busy,
             onPressed: () => create(true),
           ),
+        AppButton(
+          label: AccountUpdateCopy.useExisting,
+          type: AppButtonType.Text,
+          disabled: state.busy,
+          onPressed: useExisting,
+        ),
+      ],
+    );
+  }
+}
+
+final _vfxAddressPattern = RegExp(r'^[Rx][1-9A-HJ-NP-Za-km-z]{33}$');
+final _btcAddressPattern = RegExp(r'^(bc1|tb1|bcrt1)[02-9ac-hj-np-z]{8,87}$|^[123mn][1-9A-HJ-NP-Za-km-z]{25,34}$');
+
+/// Picks an account the user already has: another one in this wallet, or an
+/// address they type. The controller checks it against the notices service
+/// afterwards, exactly as it checks a new account.
+@visibleForTesting
+class ExistingAccountDialog extends StatefulWidget {
+  final List<AccountUpdateExistingAccount> accounts;
+
+  /// The old account holds BTC worth moving, so a Bitcoin address is needed.
+  final bool needsBtc;
+
+  const ExistingAccountDialog({super.key, required this.accounts, required this.needsBtc});
+
+  @override
+  State<ExistingAccountDialog> createState() => _ExistingAccountDialogState();
+}
+
+class _ExistingAccountDialogState extends State<ExistingAccountDialog> {
+  /// Index into the accounts, or -1 for a typed address.
+  late int _choice = widget.accounts.isEmpty ? -1 : 0;
+  final _address = TextEditingController();
+  final _btc = TextEditingController();
+  bool _confirmed = false;
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _btc.dispose();
+    super.dispose();
+  }
+
+  AccountUpdateExistingAccount? get _picked => _choice >= 0 ? widget.accounts[_choice] : null;
+
+  /// A typed address, or a saved account without a Bitcoin address, needs
+  /// one typed when there is BTC to move.
+  bool get _askBtc => widget.needsBtc && _picked?.btcAddress == null;
+
+  String? get _addressError {
+    final text = _address.text.trim();
+    if (_picked != null || text.isEmpty) return null;
+    return _vfxAddressPattern.hasMatch(text) && !text.startsWith('xRBX') ? null : AccountUpdateCopy.existingAddressInvalid;
+  }
+
+  String? get _btcError {
+    final text = _btc.text.trim();
+    if (!_askBtc || text.isEmpty) return null;
+    return _btcAddressPattern.hasMatch(text) ? null : AccountUpdateCopy.existingBtcInvalid;
+  }
+
+  bool get _ready {
+    if (!_confirmed) return false;
+    if (_picked == null && (_address.text.trim().isEmpty || _addressError != null)) return false;
+    if (_askBtc && (_btc.text.trim().isEmpty || _btcError != null)) return false;
+    return true;
+  }
+
+  void _submit() {
+    final picked = _picked;
+    Navigator.of(context).pop(AccountUpdateDestination(
+      address: picked?.address ?? _address.text.trim(),
+      btcAddress: _askBtc ? _btc.text.trim() : picked?.btcAddress,
+      existing: true,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mono = TextStyle(fontFamily: 'monospace', fontSize: 12, color: Colors.white.withOpacity(0.7));
+    return AlertDialog(
+      title: const Text(AccountUpdateCopy.existingTitle),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(AccountUpdateCopy.existingBody),
+              const SizedBox(height: 12),
+              if (widget.accounts.isEmpty) const _Note(AccountUpdateCopy.existingNone),
+              for (var i = 0; i < widget.accounts.length; i++)
+                RadioListTile<int>(
+                  contentPadding: EdgeInsets.zero,
+                  value: i,
+                  groupValue: _choice,
+                  onChanged: (v) => setState(() => _choice = v ?? 0),
+                  title: Text(widget.accounts[i].label ?? widget.accounts[i].address,
+                      overflow: TextOverflow.ellipsis),
+                  subtitle: widget.accounts[i].label != null ? Text(widget.accounts[i].address, style: mono) : null,
+                ),
+              RadioListTile<int>(
+                contentPadding: EdgeInsets.zero,
+                value: -1,
+                groupValue: _choice,
+                onChanged: (v) => setState(() => _choice = -1),
+                title: const Text(AccountUpdateCopy.existingOther),
+              ),
+              if (_picked == null)
+                TextField(
+                  controller: _address,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: AccountUpdateCopy.existingAddressLabel,
+                    errorText: _addressError,
+                  ),
+                ),
+              if (_askBtc) ...[
+                const SizedBox(height: 12),
+                const _Note(AccountUpdateCopy.existingBtcHint),
+                TextField(
+                  controller: _btc,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: AccountUpdateCopy.existingBtcLabel,
+                    errorText: _btcError,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _confirmed,
+                title: const Text(AccountUpdateCopy.existingConfirm),
+                onChanged: (v) => setState(() => _confirmed = v ?? false),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        AppButton(
+          label: AccountUpdateCopy.cancel,
+          type: AppButtonType.Text,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        AppButton(
+          label: AccountUpdateCopy.useThisAccount,
+          disabled: !_ready,
+          onPressed: _submit,
+        ),
       ],
     );
   }
@@ -572,28 +740,40 @@ class _DoneStage extends StatefulWidget {
 
 class _DoneStageState extends State<_DoneStage> {
   bool _opening = false;
+  bool _openFailed = false;
 
   @override
   Widget build(BuildContext context) {
+    final run = widget.state.run!;
+    final existing = run.existingDestination;
     return _Section(
       title: AccountUpdateCopy.doneTitle,
       body: [
-        const Text(AccountUpdateCopy.doneBody),
+        Text(existing ? AccountUpdateCopy.doneExistingBody : AccountUpdateCopy.doneBody),
         const SizedBox(height: 12),
-        _Labelled(label: AccountUpdateCopy.newAddress, value: widget.state.run!.newAddress),
+        _Labelled(
+            label: existing ? AccountUpdateCopy.destinationAddress : AccountUpdateCopy.newAddress,
+            value: run.newAddress),
+        if (_openFailed) const _Note(AccountUpdateCopy.switchFromMenu),
       ],
       actions: [
-        AppButton(
-          label: AccountUpdateCopy.switchToNew,
-          processing: _opening,
-          onPressed: () async {
-            setState(() => _opening = true);
-            final opened = await widget.platform.openNewAccount();
-            if (!mounted) return;
-            setState(() => _opening = false);
-            if (opened) Navigator.of(context).pop();
-          },
-        ),
+        if (_openFailed)
+          AppButton(label: AccountUpdateCopy.close, onPressed: () => Navigator.of(context).pop())
+        else
+          AppButton(
+            label: existing ? AccountUpdateCopy.switchToExisting : AccountUpdateCopy.switchToNew,
+            processing: _opening,
+            onPressed: () async {
+              setState(() => _opening = true);
+              final opened = await widget.platform.openNewAccount(run.newAddress);
+              if (!mounted) return;
+              setState(() {
+                _opening = false;
+                _openFailed = !opened;
+              });
+              if (opened) Navigator.of(context).pop();
+            },
+          ),
       ],
     );
   }

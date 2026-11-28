@@ -68,9 +68,24 @@ class WebAccountUpdatePlatform implements AccountUpdatePlatform {
   }
 
   @override
-  Future<bool> openNewAccount() async {
+  List<AccountUpdateExistingAccount> existingAccounts() {
+    return [
+      for (final account in container.read(multiAccountProvider))
+        if (account.keypair != null && account.keypair!.address != oldAddress)
+          AccountUpdateExistingAccount(
+            address: account.keypair!.address,
+            btcAddress: account.btcKeypair?.address,
+            label: account.name,
+          ),
+    ];
+  }
+
+  /// Only an account made by this update is still unlocked in memory; a
+  /// saved one is opened from the account menu with its password.
+  @override
+  Future<bool> openNewAccount(String address) async {
     final account = newAccount;
-    if (account == null) return false;
+    if (account == null || account.keypair.address != address) return false;
     final session = container.read(webSessionProvider.notifier);
     session.encryptAndSaveKeys(account.keypair, account.vaultKeypair, account.btcAccount, account.encryptionPassword);
     session.login(

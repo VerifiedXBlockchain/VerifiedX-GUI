@@ -68,9 +68,17 @@ class DesktopAccountUpdatePlatform implements AccountUpdatePlatform {
   Future<void> keepNewAccount() => container.read(sessionProvider.notifier).loadWallets();
 
   @override
-  Future<bool> openNewAccount() async {
-    final target = newAddress?.address;
-    if (target == null) return false;
+  List<AccountUpdateExistingAccount> existingAccounts() {
+    return [
+      for (final wallet in container.read(walletListProvider))
+        if (wallet.address != oldAddress && !wallet.address.startsWith('xRBX'))
+          AccountUpdateExistingAccount(address: wallet.address, label: wallet.friendlyName),
+    ];
+  }
+
+  /// The node holds every address in the wallet, so any of them opens.
+  @override
+  Future<bool> openNewAccount(String target) async {
     await container.read(sessionProvider.notifier).loadWallets();
     final wallets = container.read(walletListProvider);
     for (final wallet in wallets) {

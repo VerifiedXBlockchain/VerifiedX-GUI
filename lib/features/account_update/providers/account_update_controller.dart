@@ -20,13 +20,28 @@ class AccountUpdateDestination {
   final String? privateKey;
   final String? email;
 
+  /// An account the user already has, rather than one made here: nothing to
+  /// back up, so the backup step is skipped.
+  final bool existing;
+
   const AccountUpdateDestination({
     required this.address,
     this.btcAddress,
     this.mnemonic,
     this.privateKey,
     this.email,
+    this.existing = false,
   });
+}
+
+/// Another account in this wallet the user can move everything to instead
+/// of making a new one.
+class AccountUpdateExistingAccount {
+  final String address;
+  final String? btcAddress;
+  final String? label;
+
+  const AccountUpdateExistingAccount({required this.address, this.btcAddress, this.label});
 }
 
 /// What differs between the web wallet and desktop: where the old account's
@@ -46,9 +61,14 @@ abstract class AccountUpdatePlatform {
   /// it, so its keys survive a reload before anything is sent to it.
   Future<void> keepNewAccount();
 
-  /// Switches the wallet to the new account. False when that needs the user
-  /// (a resumed run whose keys are no longer in memory).
-  Future<bool> openNewAccount();
+  /// Switches the wallet to the account at [address]. False when that needs
+  /// the user (a resumed run whose keys are no longer in memory, or a saved
+  /// web account that has to be unlocked from the account menu).
+  Future<bool> openNewAccount(String address);
+
+  /// The wallet's other accounts, for "use an account I already have". The
+  /// old address is left out.
+  List<AccountUpdateExistingAccount> existingAccounts();
 
   void downloadBackup();
 
@@ -146,7 +166,11 @@ class AccountUpdateController extends StateNotifier<AccountUpdateState> {
     if (saved != null) {
       state = state.copyWith(
         run: saved,
-        destination: AccountUpdateDestination(address: saved.newAddress, btcAddress: saved.newBtcAddress),
+        destination: AccountUpdateDestination(
+          address: saved.newAddress,
+          btcAddress: saved.newBtcAddress,
+          existing: saved.existingDestination,
+        ),
         stage: saved.verified
             ? AccountUpdateStage.done
             : (saved.allStepsDone ? AccountUpdateStage.verify : AccountUpdateStage.execute),
@@ -177,12 +201,29 @@ class AccountUpdateController extends StateNotifier<AccountUpdateState> {
 
   void goTo(AccountUpdateStage stage) => _set(state.copyWith(stage: stage, clearError: true));
 
-  /// Checks a freshly made account before the user is shown it: it must not
-  /// be the old address and the notices service must answer that it is
-  /// clean. Unlike the background check this fails closed.
+  /// True when the plan has Bitcoin to sweep, so the destination needs a
+  /// Bitcoin address.
+  bool get needsBtcDestination => state
+      .plannedSteps(movesVaultAccount: platform.movesVaultAccount, movesBtc: platform.movesBtc)
+      .any((s) => s.kind == AccountUpdateStepKind.btc);
+
+  /// Checks the destination before anything is sent to it: it must not be
+  /// one of the old addresses and the notices service must answer that it
+  /// is clean. Unlike the background check this fails closed. The same rules
+  /// hold for a new account and for one the user already has.
   Future<bool> acceptDestination(AccountUpdateDestination destination) async {
-    if (destination.address == platform.oldAddress) {
-      _set(state.copyWith(busy: false, error: AccountUpdateCopy.newAddressSame));
+    final existing = destination.existing;
+    if (destination.address == platform.oldAddress || destination.address == platform.oldVaultAddress) {
+      _set(state.copyWith(
+          busy: false, error: existing ? AccountUpdateCopy.existingSame : AccountUpdateCopy.newAddressSame));
+      return false;
+    }
+    if (destination.btcAddress != null && destination.btcAddress == platform.oldBtcAddress) {
+      _set(state.copyWith(busy: false, error: AccountUpdateCopy.existingBtcSame));
+      return false;
+    }
+    if (destination.btcAddress == null && needsBtcDestination) {
+      _set(state.copyWith(busy: false, error: AccountUpdateCopy.existingNeedsBtc));
       return false;
     }
     _set(state.copyWith(busy: true, clearError: true));
@@ -197,14 +238,15 @@ class AccountUpdateController extends StateNotifier<AccountUpdateState> {
       return false;
     }
     if (results[destination.address] != null) {
-      _set(state.copyWith(busy: false, error: AccountUpdateCopy.newAddressFlagged));
+      _set(state.copyWith(
+          busy: false, error: existing ? AccountUpdateCopy.existingFlagged : AccountUpdateCopy.newAddressFlagged));
       return false;
     }
     _set(state.copyWith(
       busy: false,
       destination: destination,
       backupSaved: false,
-      stage: AccountUpdateStage.backup,
+      stage: existing ? AccountUpdateStage.plan : AccountUpdateStage.backup,
     ));
     return true;
   }
@@ -236,6 +278,7 @@ class AccountUpdateController extends StateNotifier<AccountUpdateState> {
       oldBtcAddress: platform.oldBtcAddress,
       newAddress: destination.address,
       newBtcAddress: destination.btcAddress,
+      existingDestination: destination.existing,
       steps: state.plannedSteps(movesVaultAccount: platform.movesVaultAccount, movesBtc: platform.movesBtc),
       startedAt: DateTime.now(),
     );
