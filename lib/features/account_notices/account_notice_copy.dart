@@ -11,13 +11,6 @@ class AccountNoticeCopy {
       ? "For your security, we recommend moving this address to a new one. We'll walk you through it in a few minutes."
       : "For your security, we recommend moving these addresses to new ones. We'll walk you through it in a few minutes.";
 
-  static const learnMore = 'Learn more';
-
-  /// The explainer page for account updates. Not published yet: it goes
-  /// live together with the announcement, so the link is expected to 404
-  /// until then.
-  static const accountNoticeLearnMoreUrl = 'https://verifiedx.io/account-update';
-
   static const start = 'Start';
 
   static const remindLater = 'Remind me later';

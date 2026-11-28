@@ -49,7 +49,7 @@ void main() {
     expect(find.byType(AccountNoticeDialog), findsNothing);
   });
 
-  testWidgets('the dialog lists the address and offers Learn more', (tester) async {
+  testWidgets('the dialog lists the address and links nowhere else', (tester) async {
     notifier = build({
       'xA': const AccountNotice(address: 'xA', level: AccountNoticeLevel.medium, status: AccountNoticeStatus.active),
     });
@@ -59,7 +59,7 @@ void main() {
 
     expect(find.text(AccountNoticeCopy.dialogBody(1)), findsOneWidget);
     expect(find.text('xA'), findsOneWidget);
-    expect(find.descendant(of: find.byType(AccountNoticeDialog), matching: find.text(AccountNoticeCopy.learnMore)), findsOneWidget);
+    expect(find.text('Learn more'), findsNothing);
     expect(find.text(AccountNoticeCopy.start), findsWidgets);
   });
 

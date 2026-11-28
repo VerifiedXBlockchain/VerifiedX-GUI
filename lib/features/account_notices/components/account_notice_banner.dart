@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
 import '../../../core/breakpoints.dart';
 import '../../../core/components/buttons.dart';
@@ -94,8 +93,6 @@ class AccountNoticeDialog extends StatelessWidget {
             Text(AccountNoticeCopy.dialogBody(addresses.length)),
             const SizedBox(height: 12),
             for (final address in addresses) _AddressLine(address: address, label: labels[address]),
-            const SizedBox(height: 4),
-            const _LearnMoreLink(),
           ],
         ),
       ),
@@ -190,7 +187,6 @@ class _ActiveBanner extends ConsumerWidget {
               ],
             ),
           ),
-          if (!isMobile) const _LearnMoreLink(),
           const SizedBox(width: 12),
           AppButton(
             label: AccountNoticeCopy.start,
@@ -243,22 +239,6 @@ class _RetiredNote extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LearnMoreLink extends StatelessWidget {
-  const _LearnMoreLink();
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
-      onPressed: () => launchUrlString(AccountNoticeCopy.accountNoticeLearnMoreUrl),
-      child: Text(
-        AccountNoticeCopy.learnMore,
-        style: TextStyle(color: AppColors.getBlue(), decoration: TextDecoration.underline),
       ),
     );
   }
