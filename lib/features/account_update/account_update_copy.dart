@@ -31,6 +31,7 @@ class AccountUpdateCopy {
 
   // New account
   static const newAccountTitle = 'Your new account';
+  static const destinationTitle = 'Where should everything go?';
   static const newAccountMnemonic = 'Create a new recovery phrase (recommended)';
   static const newAccountPassword = 'Use the same email with a new password';
   static const emailWarning =
@@ -95,10 +96,12 @@ class AccountUpdateCopy {
   static const domainNotMoved = 'Not moving the domain: it stays with the old address.';
   static String feeEstimate(String fee) => 'Network fee about $fee VFX each';
   static String vfxArrives(String amount) => 'About $amount VFX arrives at the new address';
+  static String vfxArrivesExisting(String amount) => 'About $amount VFX arrives at the account you chose';
   static const vaultAccountNote =
       'Vault account funds arrive after its 24-hour hold. The Vault account keeps the 0.5 VFX it must always hold.';
   static const btcBelowMinimum = 'The BTC balance is too small to move; the network fee would take most of it.';
   static const btcNote = 'BTC goes to the Bitcoin address of your new account.';
+  static const btcExistingNote = 'BTC goes to the Bitcoin address of the account you chose.';
   static String nftRow(String name) => '"$name"';
   static String tokenOwnerRow(String ticker) => 'Ownership of $ticker';
   static String tokenRow(String amount, String ticker) => '$amount $ticker';

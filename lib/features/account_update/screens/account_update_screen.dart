@@ -297,7 +297,7 @@ class _NewAccountStage extends StatelessWidget {
     }
 
     return _Section(
-      title: AccountUpdateCopy.newAccountTitle,
+      title: AccountUpdateCopy.destinationTitle,
       body: [
         if (oldEmail != null) ...[
           _Callout(text: AccountUpdateCopy.emailWarning, color: AppColors.getGold()),
@@ -320,7 +320,7 @@ class _NewAccountStage extends StatelessWidget {
           ),
         AppButton(
           label: AccountUpdateCopy.useExisting,
-          type: AppButtonType.Text,
+          type: AppButtonType.Outlined,
           disabled: state.busy,
           onPressed: useExisting,
         ),
@@ -542,6 +542,7 @@ class _PlanStage extends StatelessWidget {
     final chainSteps = steps.where((s) => s.kind != AccountUpdateStepKind.btc).length;
     final spent = (fee ?? 0) * chainSteps + (state.includeDomain && inv.domain != null ? ADNR_TRANSFER_COST : 0);
     final arrives = (inv.vfxBalance - spent).clamp(0, double.infinity).toDouble();
+    final existing = state.destination?.existing ?? false;
 
     return _Section(
       title: AccountUpdateCopy.planTitle,
@@ -559,12 +560,16 @@ class _PlanStage extends StatelessWidget {
             onChanged: (v) => controller.setIncludeDomain(v ?? false),
           ),
         if (platform.movesVaultAccount && inv.vaultAccountBalance > 0) const _Note(AccountUpdateCopy.vaultAccountNote),
-        if (platform.movesBtc && inv.btcSats > kAccountUpdateBtcMinSats) const _Note(AccountUpdateCopy.btcNote),
+        if (platform.movesBtc && inv.btcSats > kAccountUpdateBtcMinSats)
+          _Note(existing ? AccountUpdateCopy.btcExistingNote : AccountUpdateCopy.btcNote),
         if (platform.movesBtc && inv.btcSats > 0 && inv.btcSats <= kAccountUpdateBtcMinSats)
           const _Note(AccountUpdateCopy.btcBelowMinimum),
         const SizedBox(height: 8),
         if (fee != null) _Note(AccountUpdateCopy.feeEstimate(formatSendAmount(fee))),
-        _Note(AccountUpdateCopy.vfxArrives(formatSendAmount(arrives))),
+        _Note(existing
+            ? AccountUpdateCopy.vfxArrivesExisting(formatSendAmount(arrives))
+            : AccountUpdateCopy.vfxArrives(formatSendAmount(arrives))),
+        if (existing) _Labelled(label: AccountUpdateCopy.destinationAddress, value: state.destination!.address),
       ],
       actions: [
         AppButton(
@@ -746,6 +751,11 @@ class _DoneStageState extends State<_DoneStage> {
   Widget build(BuildContext context) {
     final run = widget.state.run!;
     final existing = run.existingDestination;
+    // An account this wallet holds can be opened (on web, from the account
+    // menu with its password); a typed address may live in another wallet.
+    final inWallet = !existing || widget.platform.existingAccounts().any((a) => a.address == run.newAddress);
+    final canOpen = inWallet && !(existing && kIsWeb);
+    final hint = _openFailed || (existing && kIsWeb && inWallet);
     return _Section(
       title: AccountUpdateCopy.doneTitle,
       body: [
@@ -754,10 +764,10 @@ class _DoneStageState extends State<_DoneStage> {
         _Labelled(
             label: existing ? AccountUpdateCopy.destinationAddress : AccountUpdateCopy.newAddress,
             value: run.newAddress),
-        if (_openFailed) const _Note(AccountUpdateCopy.switchFromMenu),
+        if (hint) const _Note(AccountUpdateCopy.switchFromMenu),
       ],
       actions: [
-        if (_openFailed)
+        if (_openFailed || !canOpen)
           AppButton(label: AccountUpdateCopy.close, onPressed: () => Navigator.of(context).pop())
         else
           AppButton(
