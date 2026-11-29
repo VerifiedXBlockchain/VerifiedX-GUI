@@ -191,7 +191,8 @@ class AccountUpdateDesktopBackend implements AccountUpdateBackend {
   }
 
   Future<PreparedAccountUpdateStep> _vfx(String to) async {
-    final balance = _toDouble((await explorer.walletSummary(oldAddress))['balance']);
+    final summary = await explorer.walletSummary(oldAddress);
+    final balance = vfxBalanceDown(summary['balance_string'] ?? summary['balance']);
     if (balance <= 0) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final fitted = await fitAmountWithFee(
       amount: balance,

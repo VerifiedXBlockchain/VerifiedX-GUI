@@ -357,7 +357,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
   }) async {
     final summary = await explorer.walletSummary(from.address);
     // A Vault has to keep a minimum balance; the rest can go.
-    final balance = spendableVfx(balance: _toDouble(summary['balance']), pendingDebit: 0, isVault: isVault);
+    final balance = spendableVfx(balance: vfxBalanceDown(summary['balance_string'] ?? summary['balance']), pendingDebit: 0, isVault: isVault);
     if (balance <= 0) throw const AccountUpdateNothingToMove(AccountUpdateCopy.errorNothingLeft);
     final fitted = await fitAmountWithFee(
       amount: balance,
