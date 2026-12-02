@@ -1407,6 +1407,10 @@
   "@butterflyPasswordMessage": {
     "description": "Body text for the Butterfly password creation dialog."
   },
+  "btcWizardVaultOwnerMismatch": "The new vault is listed with a different owner than the account you chose, so its deposit address is not shown. Do not send BTC to it.",
+  "@btcWizardVaultOwnerMismatch": {
+    "description": "Error toast in the vBTC onboarding wizard when the newly listed vault's on-chain owner is not the account the wizard created it for."
+  },
   "bw2AmountOfBtcToSend": "Amount of BTC to Send",
   "bw2AnErrorOccurred": "An error occurred.",
   "bw2BeaconUploadFailed": "Beacon upload failed",

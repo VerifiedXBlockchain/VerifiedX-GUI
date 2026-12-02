@@ -5,13 +5,13 @@ import 'package:rbx_wallet/features/nft/models/web_nft.dart';
 
 const _owner = 'xOwner';
 
-BtcWebVbtcToken _vault(String scIdentifier, String deposit, {double balance = 0}) => BtcWebVbtcToken(
+BtcWebVbtcToken _vault(String scIdentifier, String deposit, {double balance = 0, String owner = _owner}) => BtcWebVbtcToken(
       name: scIdentifier,
       description: '',
       addresses: const {},
       address: _owner,
       scIdentifier: scIdentifier,
-      ownerAddress: _owner,
+      ownerAddress: owner,
       imageUrl: '',
       depositAddress: deposit,
       globalBalance: balance,
@@ -27,15 +27,25 @@ void main() {
   final created = _vault('new:1', 'bc1pnewvault');
 
   test("an account that already owns a vault gets the wizard's new vault, not its first one", () {
-    expect(webWizardCreatedToken([legacy, created], scIdentifier: 'new:1'), created);
+    expect(webWizardCreatedToken([legacy, created], scIdentifier: 'new:1', ownerAddress: _owner), created);
   });
 
   test('the new vault not yet listed: keep waiting rather than take the old one', () {
-    expect(webWizardCreatedToken([legacy], scIdentifier: 'new:1'), isNull);
+    expect(webWizardCreatedToken([legacy], scIdentifier: 'new:1', ownerAddress: _owner), isNull);
   });
 
   test('an unknown created UID never matches another vault', () {
-    expect(webWizardCreatedToken([legacy, created], scIdentifier: null), isNull);
-    expect(webWizardCreatedToken([legacy, created], scIdentifier: ''), isNull);
+    expect(webWizardCreatedToken([legacy, created], scIdentifier: null, ownerAddress: _owner), isNull);
+    expect(webWizardCreatedToken([legacy, created], scIdentifier: '', ownerAddress: _owner), isNull);
+  });
+
+  test('a vault under the created UID owned by another address is not adopted', () {
+    final foreign = _vault('new:1', 'bc1pforeign', owner: 'xSomeoneElse');
+    expect(webWizardCreatedToken([legacy, foreign], scIdentifier: 'new:1', ownerAddress: _owner), isNull);
+    expect(webWizardCreatedToken([foreign, created], scIdentifier: 'new:1', ownerAddress: _owner), created);
+  });
+
+  test('without a chosen owner no vault is adopted', () {
+    expect(webWizardCreatedToken([created], scIdentifier: 'new:1', ownerAddress: null), isNull);
   });
 }

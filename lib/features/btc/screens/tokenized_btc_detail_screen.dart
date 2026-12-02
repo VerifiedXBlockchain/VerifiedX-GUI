@@ -10,6 +10,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/colors.dart';
 import '../components/btc_transaction_list_tile.dart';
 import '../components/tokenized_btc_action_buttons.dart';
+import '../vault_owner.dart';
+import '../../wallet/providers/wallet_list_provider.dart';
 import '../models/tokenized_bitcoin.dart';
 import '../providers/btc_transaction_list_provider.dart';
 import '../providers/tokenized_btc_detail_provider.dart';
@@ -135,6 +137,11 @@ class TokenizedBtcDetailScreen extends BaseScreen {
 
     final scOwner = nft?.currentOwner ?? token.rbxAddress;
 
+    // A deposit credits the vault's on-chain owner, so the address is shown
+    // only when that owner is one of this wallet's accounts.
+    final isOwner = scOwner == token.rbxAddress &&
+        vaultOwnerIsOneOf(token.rbxAddress, ref.watch(walletListProvider).map((w) => w.address));
+
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -194,7 +201,7 @@ class TokenizedBtcDetailScreen extends BaseScreen {
                           value: scOwner,
                           withCopy: true,
                         ),
-                      if (scOwner == token.rbxAddress)
+                      if (isOwner)
                         _DetailRow(
                           label: AppLocalizations.of(context).btcDetailDepositAddressLabel,
                           value: token.btcAddress ?? AppLocalizations.of(context).r3fNotGenerated,

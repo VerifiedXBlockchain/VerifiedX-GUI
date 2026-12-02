@@ -9,6 +9,7 @@ import 'mpc_ceremony_provider.dart';
 import 'tokenize_btc_form_provider.dart';
 import 'tokenized_bitcoin_list_provider.dart';
 import '../services/btc_service.dart';
+import '../vault_owner.dart';
 import '../../transactions/models/transaction.dart';
 import '../../transactions/providers/transaction_list_provider.dart';
 import '../../wallet/models/wallet.dart';
@@ -199,13 +200,18 @@ class VBtcOnboardState {
 /// The contract this wizard run created, found by the deposit address its
 /// ceremony produced, which is the address Step 6 funds. Matching on the
 /// owner took the account's first vault, an older one whenever the account
-/// already owned a vault. Null until the new contract is listed.
+/// already owned a vault. Null until the new contract is listed, and for a
+/// contract whose on-chain owner is not [ownerAddress], the account the
+/// wizard created it for: a deposit credits the on-chain owner.
 TokenizedBitcoin? wizardCreatedToken(
   List<TokenizedBitcoin> tokens, {
   required String? depositAddress,
+  required String? ownerAddress,
 }) {
   if (depositAddress == null || depositAddress.isEmpty) return null;
-  return tokens.firstWhereOrNull((t) => t.btcAddress == depositAddress);
+  return tokens.firstWhereOrNull((t) =>
+      t.btcAddress == depositAddress &&
+      vaultOwnerIsOneOf(t.rbxAddress, [ownerAddress]));
 }
 
 @Riverpod(keepAlive: true)
@@ -295,9 +301,12 @@ class VBtcOnboard extends _$VBtcOnboard {
     tokenInListListener = ref.listen(tokenizedBitcoinListProvider,
         (previous, List<TokenizedBitcoin> tokens) {
       if (state.step == VBtcOnboardStep.tokenize) {
+        final depositAddress =
+            ref.read(mpcCeremonyProvider).ceremony?.depositAddress;
         final token = wizardCreatedToken(
           tokens,
-          depositAddress: ref.read(mpcCeremonyProvider).ceremony?.depositAddress,
+          depositAddress: depositAddress,
+          ownerAddress: state.vfxWallet?.address,
         );
 
         if (token != null) {
@@ -306,6 +315,13 @@ class VBtcOnboard extends _$VBtcOnboard {
               step: VBtcOnboardStep.transferBtcToVbtc,
               processingState: VBtcProcessingState.ready,
               tokenizedBtc: token);
+        } else if (depositAddress != null &&
+            depositAddress.isNotEmpty &&
+            tokens.any((t) => t.btcAddress == depositAddress)) {
+          // Listed, but owned by another address: stop waiting.
+          Toast.error(globalL10n.btcWizardVaultOwnerMismatch);
+          state = state.copyWith(processingState: VBtcProcessingState.ready);
+          tokenInListListener?.close();
         }
       }
     });

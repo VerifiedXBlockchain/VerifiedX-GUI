@@ -18,6 +18,7 @@ import '../../token/providers/web_token_list_provider.dart';
 import '../models/btc_fee_rate_preset.dart';
 import '../models/tokenized_bitcoin.dart';
 import '../services/btc_service.dart';
+import '../vault_owner.dart';
 import 'tokenized_bitcoin_list_provider.dart';
 
 part 'web_tokenized_btc_onboard_provider.g.dart';
@@ -179,13 +180,18 @@ class VBtcOnboardState {
 /// The contract this web wizard run created, by the UID its create named.
 /// Matching on the owner took the account's first vault, an older one
 /// whenever the account already owned a vault (a legacy vault after 9.0).
-/// Null until the new contract is listed, or when the UID is unknown.
+/// Null until the new contract is listed, when the UID is unknown, and for a
+/// contract whose on-chain owner is not [ownerAddress], the account the
+/// wizard created it for: a deposit credits the on-chain owner.
 BtcWebVbtcToken? webWizardCreatedToken(
   List<BtcWebVbtcToken> tokens, {
   required String? scIdentifier,
+  required String? ownerAddress,
 }) {
   if (scIdentifier == null || scIdentifier.isEmpty) return null;
-  return tokens.firstWhereOrNull((t) => t.scIdentifier == scIdentifier);
+  return tokens.firstWhereOrNull((t) =>
+      t.scIdentifier == scIdentifier &&
+      vaultOwnerIsOneOf(t.ownerAddress, [ownerAddress]));
 }
 
 @Riverpod(keepAlive: true)
@@ -260,6 +266,7 @@ class WebVBtcOnboard extends _$WebVBtcOnboard {
         final token = webWizardCreatedToken(
           tokens,
           scIdentifier: state.createdScIdentifier,
+          ownerAddress: state.vfxWallet?.address,
         );
         if (token != null) {
           Toast.message(globalL10n.bw2TokenDeployed);
@@ -268,6 +275,13 @@ class WebVBtcOnboard extends _$WebVBtcOnboard {
               processingState: VBtcProcessingState.ready,
               tokenizedBtc: token);
 
+          btcTokenizationListener?.close();
+        } else if (state.createdScIdentifier != null &&
+            state.createdScIdentifier!.isNotEmpty &&
+            tokens.any((t) => t.scIdentifier == state.createdScIdentifier)) {
+          // Listed, but owned by another address: stop waiting.
+          Toast.error(globalL10n.btcWizardVaultOwnerMismatch);
+          state = state.copyWith(processingState: VBtcProcessingState.ready);
           btcTokenizationListener?.close();
         }
       }

@@ -13,6 +13,7 @@ import '../../../core/providers/web_session_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/colors.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../btc/vault_owner.dart';
 import '../../nft/providers/nft_detail_provider.dart';
 import '../providers/btc_web_transaction_list_provider.dart';
 import '../../transactions/providers/web_transaction_list_provider.dart';
@@ -129,7 +130,13 @@ class WebTokenizedBtcDetailScreen extends BaseScreen {
             );
           }
 
-          final isOwner = address == token.ownerAddress;
+          // The address comes from the URL, so it counts as the owner only
+          // when this session also holds it.
+          final isOwner = address == token.ownerAddress &&
+              vaultOwnerIsOneOf(token.ownerAddress, [
+                ref.watch(webSessionProvider.select((v) => v.keypair?.address)),
+                ref.watch(webSessionProvider.select((v) => v.raKeypair?.address)),
+              ]);
 
           final btcTxs = ref.watch(btcWebTransactionListProvider(token.depositAddress));
 
