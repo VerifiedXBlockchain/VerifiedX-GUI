@@ -1941,6 +1941,12 @@ abstract class AppLocalizations {
   /// **'Create a password to securely transfer your credentials to Butterfly. You will need to enter this same password on the Butterfly website.'**
   String get butterflyPasswordMessage;
 
+  /// Error toast in the vBTC onboarding wizard when the newly listed vault's on-chain owner is not the account the wizard created it for.
+  ///
+  /// In en, this message translates to:
+  /// **'The new vault is listed with a different owner than the account you chose, so its deposit address is not shown. Do not send BTC to it.'**
+  String get btcWizardVaultOwnerMismatch;
+
   /// No description provided for @bw2AmountOfBtcToSend.
   ///
   /// In en, this message translates to:

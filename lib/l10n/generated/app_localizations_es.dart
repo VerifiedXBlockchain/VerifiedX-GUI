@@ -999,6 +999,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get butterflyPasswordMessage => 'Crea una contraseña para transferir tus credenciales a Butterfly de forma segura. Necesitarás ingresar esta misma contraseña en el sitio web de Butterfly.';
 
   @override
+  String get btcWizardVaultOwnerMismatch => 'La nueva bóveda figura con un propietario distinto de la cuenta que elegiste, por lo que no se muestra su dirección de depósito. No le envíes BTC.';
+
+  @override
   String get bw2AmountOfBtcToSend => 'Monto de BTC a enviar';
 
   @override

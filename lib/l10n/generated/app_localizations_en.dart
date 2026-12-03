@@ -999,6 +999,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get butterflyPasswordMessage => 'Create a password to securely transfer your credentials to Butterfly. You will need to enter this same password on the Butterfly website.';
 
   @override
+  String get btcWizardVaultOwnerMismatch => 'The new vault is listed with a different owner than the account you chose, so its deposit address is not shown. Do not send BTC to it.';
+
+  @override
   String get bw2AmountOfBtcToSend => 'Amount of BTC to Send';
 
   @override
