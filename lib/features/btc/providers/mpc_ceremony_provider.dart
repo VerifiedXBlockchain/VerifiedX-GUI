@@ -27,11 +27,16 @@ class MpcCeremonyState {
   final String? errorMessage;
   final String? contractHash;
 
+  /// The UID of the contract this ceremony's create made: the one the create
+  /// answered with, else the one the completed ceremony named.
+  final String? contractUid;
+
   const MpcCeremonyState({
     this.phase = MpcCeremonyPhase.idle,
     this.ceremony,
     this.errorMessage,
     this.contractHash,
+    this.contractUid,
   });
 
   MpcCeremonyState copyWith({
@@ -39,12 +44,14 @@ class MpcCeremonyState {
     MpcCeremony? ceremony,
     String? errorMessage,
     String? contractHash,
+    String? contractUid,
   }) {
     return MpcCeremonyState(
       phase: phase ?? this.phase,
       ceremony: ceremony ?? this.ceremony,
       errorMessage: errorMessage ?? this.errorMessage,
       contractHash: contractHash ?? this.contractHash,
+      contractUid: contractUid ?? this.contractUid,
     );
   }
 
@@ -152,9 +159,13 @@ class MpcCeremonyNotifier extends StateNotifier<MpcCeremonyState> {
       _pollingTimer?.cancel();
       debugPrint('$_tag Ceremony COMPLETED — depositAddress: ${ceremony.depositAddress} | frostKey: ${ceremony.frostGroupPublicKey}');
       debugPrint('$_tag Full ceremony result:\n${const JsonEncoder.withIndent('  ').convert(result)}');
+      final contractUid = result['ContractUID'];
       state = MpcCeremonyState(
         phase: MpcCeremonyPhase.ceremonyCompleted,
         ceremony: ceremony,
+        contractUid: contractUid is String && contractUid.isNotEmpty
+            ? contractUid
+            : null,
       );
       Toast.message(globalL10n.bw2MpcCeremonyCompletedSuccess);
       return;
@@ -193,7 +204,7 @@ class MpcCeremonyNotifier extends StateNotifier<MpcCeremonyState> {
     debugPrint('$_tag createContract — owner: $_ownerAddress, name: $name, ticker: $ticker, ceremonyId: ${state.ceremony!.ceremonyId}');
     state = state.copyWith(phase: MpcCeremonyPhase.creatingContract);
 
-    final hash = await VbtcV2Service().createContract(
+    final created = await VbtcV2Service().createContract(
       ownerAddress: _ownerAddress!,
       name: name,
       description: description,
@@ -203,12 +214,14 @@ class MpcCeremonyNotifier extends StateNotifier<MpcCeremonyState> {
 
     if (!mounted) return;
 
-    if (hash != null) {
+    if (created != null) {
+      final hash = created.hash;
       debugPrint('$_tag Contract created — hash: $hash');
       state = MpcCeremonyState(
         phase: MpcCeremonyPhase.contractCreated,
         ceremony: state.ceremony,
         contractHash: hash,
+        contractUid: created.scUid ?? state.contractUid,
       );
       Toast.message(globalL10n.bw2VbtcContractCreatedHash(hash));
       notifyTransactionSubmitted();

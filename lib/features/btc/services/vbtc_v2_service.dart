@@ -36,6 +36,15 @@ void _log(String method, String message, [Map<String, dynamic>? json]) {
 /// vault once frozen (it pays nothing).
 enum VbtcVaultKind { watched, legacy, frozen }
 
+/// What CreateVBTCContract answered: the creation transaction's hash and the
+/// UID of the contract it created.
+class VbtcCreatedContract {
+  final String hash;
+  final String? scUid;
+
+  const VbtcCreatedContract({required this.hash, this.scUid});
+}
+
 class VbtcV2Service extends BaseService {
   VbtcV2Service() : super(apiBasePathOverride: "/vbtcapi/vbtc");
 
@@ -332,7 +341,7 @@ class VbtcV2Service extends BaseService {
     }
   }
 
-  Future<String?> createContract({
+  Future<VbtcCreatedContract?> createContract({
     required String ownerAddress,
     required String name,
     required String description,
@@ -365,7 +374,11 @@ class VbtcV2Service extends BaseService {
         final hash = data['TransactionHash'] ?? data['Hash'];
         if (hash != null) {
           _log(method, 'Contract created — hash: $hash | scUid: ${data['SmartContractUID']}');
-          return hash;
+          final scUid = data['SmartContractUID'];
+          return VbtcCreatedContract(
+            hash: hash,
+            scUid: scUid is String && scUid.isNotEmpty ? scUid : null,
+          );
         }
         _log(method, 'Success but no transaction hash in response');
       }

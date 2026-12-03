@@ -258,8 +258,8 @@ class _TokenizeBtcStep extends BaseComponent {
     final state = ref.watch(vBtcOnboardProvider);
 
     return TokenizeBtcForm(
-      onSuccess: (_) {
-        provider.setProcessingState(VBtcProcessingState.waitingForTokenization);
+      onSuccess: (createdScIdentifier) {
+        provider.waitForCreatedToken(createdScIdentifier);
       },
     );
   }
