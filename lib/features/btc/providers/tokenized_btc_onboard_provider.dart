@@ -50,6 +50,7 @@ class VBtcOnboardState {
   final bool completed;
   final BtcFeeRatePreset btcFeeRatePreset;
   final bool transferToTokenManually;
+  final String? createdScIdentifier;
 
   VBtcOnboardState({
     this.step = VBtcOnboardStep.createVfxWallet,
@@ -61,6 +62,7 @@ class VBtcOnboardState {
     this.completed = false,
     this.btcFeeRatePreset = BtcFeeRatePreset.economy,
     this.transferToTokenManually = false,
+    this.createdScIdentifier,
   });
 
   VBtcOnboardState copyWith({
@@ -73,6 +75,7 @@ class VBtcOnboardState {
     bool? completed,
     BtcFeeRatePreset? btcFeeRatePreset,
     bool? transferToTokenManually,
+    String? createdScIdentifier,
   }) {
     return VBtcOnboardState(
       step: step ?? this.step,
@@ -86,6 +89,7 @@ class VBtcOnboardState {
       btcFeeRatePreset: btcFeeRatePreset ?? this.btcFeeRatePreset,
       transferToTokenManually:
           transferToTokenManually ?? this.transferToTokenManually,
+      createdScIdentifier: createdScIdentifier ?? this.createdScIdentifier,
     );
   }
 
@@ -197,20 +201,21 @@ class VBtcOnboardState {
   }
 }
 
-/// The contract this wizard run created, found by the deposit address its
-/// ceremony produced, which is the address Step 6 funds. Matching on the
-/// owner took the account's first vault, an older one whenever the account
-/// already owned a vault. Null until the new contract is listed, and for a
+/// The contract this wizard run created, by the UID its create named. The
+/// ceremony does not give the deposit address, which is served only once the
+/// contract is on chain. Matching on the owner took the account's first
+/// vault, an older one whenever the account already owned a vault. Null
+/// until the new contract is listed, when the UID is unknown, and for a
 /// contract whose on-chain owner is not [ownerAddress], the account the
 /// wizard created it for: a deposit credits the on-chain owner.
 TokenizedBitcoin? wizardCreatedToken(
   List<TokenizedBitcoin> tokens, {
-  required String? depositAddress,
+  required String? scIdentifier,
   required String? ownerAddress,
 }) {
-  if (depositAddress == null || depositAddress.isEmpty) return null;
+  if (scIdentifier == null || scIdentifier.isEmpty) return null;
   return tokens.firstWhereOrNull((t) =>
-      t.btcAddress == depositAddress &&
+      t.smartContractUid == scIdentifier &&
       vaultOwnerIsOneOf(t.rbxAddress, [ownerAddress]));
 }
 
@@ -301,11 +306,9 @@ class VBtcOnboard extends _$VBtcOnboard {
     tokenInListListener = ref.listen(tokenizedBitcoinListProvider,
         (previous, List<TokenizedBitcoin> tokens) {
       if (state.step == VBtcOnboardStep.tokenize) {
-        final depositAddress =
-            ref.read(mpcCeremonyProvider).ceremony?.depositAddress;
         final token = wizardCreatedToken(
           tokens,
-          depositAddress: depositAddress,
+          scIdentifier: state.createdScIdentifier,
           ownerAddress: state.vfxWallet?.address,
         );
 
@@ -315,9 +318,10 @@ class VBtcOnboard extends _$VBtcOnboard {
               step: VBtcOnboardStep.transferBtcToVbtc,
               processingState: VBtcProcessingState.ready,
               tokenizedBtc: token);
-        } else if (depositAddress != null &&
-            depositAddress.isNotEmpty &&
-            tokens.any((t) => t.btcAddress == depositAddress)) {
+        } else if (state.createdScIdentifier != null &&
+            state.createdScIdentifier!.isNotEmpty &&
+            tokens.any(
+                (t) => t.smartContractUid == state.createdScIdentifier)) {
           // Listed, but owned by another address: stop waiting.
           Toast.error(globalL10n.btcWizardVaultOwnerMismatch);
           state = state.copyWith(processingState: VBtcProcessingState.ready);
@@ -360,6 +364,11 @@ class VBtcOnboard extends _$VBtcOnboard {
     tokenInListListener?.close();
     btcToVbtcListener?.close();
     ref.read(mpcCeremonyProvider.notifier).reset();
+  }
+
+  void waitForCreatedToken(String? createdScIdentifier) {
+    state = state.copyWith(createdScIdentifier: createdScIdentifier);
+    setProcessingState(VBtcProcessingState.waitingForTokenization);
   }
 
   void setProcessingState(VBtcProcessingState processingState) {

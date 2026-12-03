@@ -60,7 +60,7 @@ class TokenizeBtcForm extends BaseComponent {
         formProvider.createContractFromCeremony();
       }
       if (next.isContractCreated) {
-        onSuccess(null);
+        onSuccess(next.contractUid);
       }
     });
 
