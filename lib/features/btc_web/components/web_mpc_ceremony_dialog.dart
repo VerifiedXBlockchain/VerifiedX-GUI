@@ -17,6 +17,7 @@ import '../../transactions/models/web_transaction.dart';
 import '../../transactions/providers/web_transaction_list_provider.dart';
 import '../../web/utils/raw_transaction.dart';
 import '../providers/btc_web_vbtc_token_list_provider.dart';
+import '../services/vbtc_ceremony_signing.dart';
 
 enum _CeremonyStep { initiating, polling, creatingContract, success, failure }
 
@@ -108,26 +109,19 @@ class _WebMpcCeremonyDialogState extends ConsumerState<WebMpcCeremonyDialog> {
 
       _ceremonyId = prepared['ceremony_id'] as String;
       final sessionId = prepared['session_id'] as String;
-      final messages = prepared['messages_to_sign'] as Map<String, dynamic>;
-      final startMessage = messages['start_message'] as String;
-      final startTimestamp = messages['start_timestamp'] as int;
-      final shareMessage = messages['share_distribution_message'] as String;
-      final shareTimestamp = messages['share_distribution_timestamp'] as int;
 
-      // Step 2: Sign both messages
-      final startSig = await RawTransaction.getSignature(
-        message: startMessage,
-        privateKey: keypair.private,
-        publicKey: keypair.public,
-      );
-
-      final shareSig = await RawTransaction.getSignature(
-        message: shareMessage,
-        privateKey: keypair.private,
-        publicKey: keypair.public,
-      );
-
-      if (startSig == null || shareSig == null) {
+      // Step 2: Sign every text of every ceremony session (its own, then each rerun), in order
+      final List<Map<String, dynamic>> signedSessions;
+      try {
+        signedSessions = await signCeremonySessions(
+          ceremonySessionsToSign(prepared),
+          (message) => RawTransaction.getSignature(
+            message: message,
+            privateKey: keypair.private,
+            publicKey: keypair.public,
+          ),
+        );
+      } on CeremonySigningException {
         if (!mounted) return;
         setState(() {
           _step = _CeremonyStep.failure;
@@ -135,16 +129,18 @@ class _WebMpcCeremonyDialogState extends ConsumerState<WebMpcCeremonyDialog> {
         });
         return;
       }
+      final messages = prepared['messages_to_sign'] as Map<String, dynamic>;
 
       // Step 3: Execute — send signatures to start the ceremony
       final executeResult = await ExplorerService().executeV2Ceremony(
         ceremonyId: _ceremonyId!,
         sessionId: sessionId,
         ownerAddress: widget.ownerAddress,
-        startSignature: startSig,
-        startTimestamp: startTimestamp,
-        shareDistributionSignature: shareSig,
-        shareDistributionTimestamp: shareTimestamp,
+        startSignature: ownSessionSignature(signedSessions, 'start'),
+        startTimestamp: messages['start_timestamp'] as int,
+        shareDistributionSignature: ownSessionSignature(signedSessions, 'share_distribution'),
+        shareDistributionTimestamp: messages['share_distribution_timestamp'] as int,
+        sessions: prepared['sessions'] != null ? signedSessions : null,
       );
 
       if (!mounted) return;
