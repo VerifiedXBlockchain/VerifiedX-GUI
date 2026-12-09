@@ -759,6 +759,7 @@ class ExplorerService extends BaseService {
     required int startTimestamp,
     required String shareDistributionSignature,
     required int shareDistributionTimestamp,
+    List<Map<String, dynamic>>? sessions,
   }) async {
     try {
       final response = await postJson(
@@ -771,6 +772,8 @@ class ExplorerService extends BaseService {
           'start_timestamp': startTimestamp,
           'share_distribution_signature': shareDistributionSignature,
           'share_distribution_timestamp': shareDistributionTimestamp,
+          // Every text of every prepared session, signed: Spyglass passes these to the node in place of the four above.
+          if (sessions != null) 'sessions': sessions,
         },
       );
       return response['data'];
