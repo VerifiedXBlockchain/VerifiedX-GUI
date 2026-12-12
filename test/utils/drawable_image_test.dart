@@ -45,6 +45,19 @@ void main() {
       expect(drawableTokenIcon(base64Encode(img.encodeGif(img.Image(width: 8, height: 8)))), isNull);
       expect(drawableTokenIcon(base64Encode(_join([png.sublist(0, 8), _webp]))), isNull);
       expect(drawableTokenIcon(base64Encode(png.sublist(0, png.length - 4))), isNull);
+      // IHDR's fields after the size sit at bytes 24 to 28: depth, colour type,
+      // compression, filter, interlace.
+      for (final change in const [
+        [26, 1],
+        [27, 1],
+        [28, 2],
+        [24, 3],
+        [25, 5]
+      ]) {
+        final broken = Uint8List.fromList(png);
+        broken[change[0]] = change[1];
+        expect(drawableTokenIcon(base64Encode(broken)), isNull, reason: '$change');
+      }
       expect(drawableTokenIcon(base64Encode(_join([png, _webp]))), isNull);
       expect(drawableTokenIcon(base64Encode(_join([
         [0xFF, 0xD8],

@@ -110,6 +110,9 @@ bool _isPng(Uint8List b, int maxSide) {
       if (width == 0 || height == 0 || width > maxSide || height > maxSide) {
         return false;
       }
+      if (!_isPngHeader(b[pos + 16], b[pos + 17], b[pos + 18], b[pos + 19], b[pos + 20])) {
+        return false;
+      }
       first = false;
     } else if (_isType(b, pos + 4, 'IHDR')) {
       return false;
@@ -123,6 +126,29 @@ bool _isPng(Uint8List b, int maxSide) {
     pos += 12 + length;
   }
   return false;
+}
+
+// The IHDR fields after the size: a bit depth its colour type allows,
+// compression and filter method 0, and interlace method 0 or 1 (the only
+// values the PNG specification defines).
+bool _isPngHeader(int bitDepth, int colourType, int compression, int filter, int interlace) {
+  final bool depthAllowed;
+  switch (colourType) {
+    case 0:
+      depthAllowed = const [1, 2, 4, 8, 16].contains(bitDepth);
+      break;
+    case 3:
+      depthAllowed = const [1, 2, 4, 8].contains(bitDepth);
+      break;
+    case 2:
+    case 4:
+    case 6:
+      depthAllowed = bitDepth == 8 || bitDepth == 16;
+      break;
+    default:
+      depthAllowed = false;
+  }
+  return depthAllowed && compression == 0 && filter == 0 && interlace <= 1;
 }
 
 // A JPEG: SOI, marker segments each within the bytes, a frame header with a
