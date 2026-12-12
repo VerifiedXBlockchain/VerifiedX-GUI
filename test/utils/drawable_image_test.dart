@@ -51,6 +51,9 @@ void main() {
         _webp,
         [0xFF, 0xD9]
       ]))), isNull);
+      final jpeg = _jpeg();
+      expect(drawableTokenIcon(base64Encode(_join([jpeg, _webp, [0xFF, 0xD9]]))), isNull);
+      expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, jpeg.length - 2), [0x12, 0x34, 0xFF, 0xD9]]))), isNotNull);
       expect(drawableTokenIcon('not base64!'), isNull);
     });
 

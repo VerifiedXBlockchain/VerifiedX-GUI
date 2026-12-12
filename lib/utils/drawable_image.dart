@@ -114,7 +114,7 @@ bool _isPng(Uint8List b, int maxSide) {
     } else if (_isType(b, pos + 4, 'IHDR')) {
       return false;
     }
-    if (_isType(b, pos + 4, 'IDAT')) {
+    if (_isType(b, pos + 4, 'IDAT') && length > 0) {
       sawData = true;
     }
     if (_isType(b, pos + 4, 'IEND')) {
@@ -126,7 +126,8 @@ bool _isPng(Uint8List b, int maxSide) {
 }
 
 // A JPEG: SOI, marker segments each within the bytes, a frame header with a
-// size before the first scan, and EOI as the last two bytes.
+// size before the first scan, each scan's data read through to the next
+// marker, and EOI as the last two bytes.
 bool _isJpeg(Uint8List b, int maxSide) {
   final n = b.length;
   if (n < 4 || b[0] != 0xFF || b[1] != 0xD8 || b[n - 2] != 0xFF || b[n - 1] != 0xD9) {
@@ -165,9 +166,35 @@ bool _isJpeg(Uint8List b, int maxSide) {
       }
       sawFrame = true;
     }
-    if (marker == 0xDA) {
-      return sawFrame;
-    }
     pos += length;
+    if (marker == 0xDA) {
+      if (!sawFrame) {
+        return false;
+      }
+      // The scan's data: 0xFF is followed by 0x00 (a stuffed byte), a restart
+      // marker or more 0xFF; any other marker ends the data.
+      while (true) {
+        if (pos >= n - 1) {
+          return false;
+        }
+        if (b[pos] != 0xFF) {
+          pos++;
+          continue;
+        }
+        final next = b[pos + 1];
+        if (next == 0x00 || (next >= 0xD0 && next <= 0xD7)) {
+          pos += 2;
+          continue;
+        }
+        if (next == 0xFF) {
+          pos++;
+          continue;
+        }
+        if (next == 0xD9) {
+          return pos + 2 == n;
+        }
+        break; // another segment (a progressive JPEG's next table or scan)
+      }
+    }
   }
 }

@@ -83,6 +83,7 @@ class TokenCard extends BaseComponent {
                                 ),
                                 width: 64,
                                 height: 64,
+                                errorBuilder: (_, __, ___) => Icon(Icons.toll),
                               ),
                             ),
                           )

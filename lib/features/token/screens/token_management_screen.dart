@@ -151,6 +151,7 @@ class TokenManagementScreen extends BaseScreen {
                   ),
                   width: 32,
                   height: 32,
+                  errorBuilder: (_, __, ___) => Icon(Icons.toll),
                 ),
               ),
             ),

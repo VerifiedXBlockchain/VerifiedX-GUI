@@ -87,6 +87,7 @@ class TokenListTile extends BaseComponent {
                         ),
                         width: 32,
                         height: 32,
+                        errorBuilder: (_, __, ___) => Icon(Icons.toll),
                       ),
                     ),
                   )

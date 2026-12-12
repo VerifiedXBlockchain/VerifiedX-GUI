@@ -505,6 +505,12 @@ class _BtcTokenImageState extends State<BtcTokenImage> {
               height: widget.size,
               cacheWidth: decodeWidth,
               fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Image.asset(
+                Assets.images.vbtcGif.path,
+                width: widget.size,
+                height: widget.size,
+                cacheWidth: decodeWidth,
+              ),
             );
           }
 
