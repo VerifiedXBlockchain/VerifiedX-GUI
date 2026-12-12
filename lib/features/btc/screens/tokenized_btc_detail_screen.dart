@@ -19,6 +19,7 @@ import '../../nft/providers/nft_detail_provider.dart';
 import '../../nft/services/nft_service.dart';
 import '../../../generated/assets.gen.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../utils/drawable_image.dart';
 import '../../../utils/toast.dart';
 
 import '../../../core/theme/components.dart';
@@ -458,10 +459,12 @@ class _BtcTokenImageState extends State<BtcTokenImage> {
         if (imageBase != null) {
           try {
             final decodedB64 = base64Decode(imageBase);
-            final decodedGzip = GZipDecoder().decodeBytes(decodedB64);
-            setState(() {
-              bytes = decodedGzip;
-            });
+            final decodedGzip = Uint8List.fromList(GZipDecoder().decodeBytes(decodedB64));
+            if (isDrawableImage(decodedGzip, maxBytes: maxContractImageBytes, maxSide: maxContractImageSide)) {
+              setState(() {
+                bytes = decodedGzip;
+              });
+            }
           } catch (e) {
             // Probably just an old file
           }

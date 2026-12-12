@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/base_component.dart';
@@ -12,6 +10,7 @@ import '../models/token_sc_feature.dart';
 import '../../../core/theme/components.dart';
 import '../../nft/providers/transferred_provider.dart';
 import '../screens/token_management_screen.dart';
+import '../../../utils/drawable_image.dart';
 
 class TokenCard extends BaseComponent {
   final Nft nft;
@@ -27,6 +26,7 @@ class TokenCard extends BaseComponent {
     if (tokenDetails == null) {
       return SizedBox();
     }
+    final iconBytes = drawableTokenIcon(tokenDetails.imageBase64);
 
     return Semantics(
       button: true,
@@ -59,7 +59,7 @@ class TokenCard extends BaseComponent {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    tokenDetails.imageBase64 != null
+                    iconBytes != null
                         ? Container(
                             width: 66,
                             height: 66,
@@ -79,7 +79,7 @@ class TokenCard extends BaseComponent {
                               child: Image(
                                 image: CacheMemoryImageProvider(
                                   nft.id,
-                                  Base64Decoder().convert(tokenDetails.imageBase64!),
+                                  iconBytes,
                                 ),
                                 width: 64,
                                 height: 64,

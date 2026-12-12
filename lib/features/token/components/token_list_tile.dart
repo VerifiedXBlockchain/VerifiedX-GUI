@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/base_component.dart';
@@ -17,6 +15,7 @@ import '../models/token_account.dart';
 import '../models/token_sc_feature.dart';
 import '../providers/token_nfts_provider.dart';
 import '../screens/token_management_screen.dart';
+import '../../../utils/drawable_image.dart';
 import '../../../utils/toast.dart';
 
 import '../../../core/theme/components.dart';
@@ -49,6 +48,7 @@ class TokenListTile extends BaseComponent {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isOwnedByRA = address.startsWith("xRBX");
+    final iconBytes = drawableTokenIcon(token?.imageBase64);
 
     bool canBurn = true;
     bool canVote = false;
@@ -63,7 +63,7 @@ class TokenListTile extends BaseComponent {
       child: Semantics(
         button: interactive,
         child: ListTile(
-            leading: token != null && token!.imageBase64 != null
+            leading: iconBytes != null
                 ? Container(
                     width: 34,
                     height: 34,
@@ -83,7 +83,7 @@ class TokenListTile extends BaseComponent {
                       child: Image(
                         image: CacheMemoryImageProvider(
                           tokenAccount.smartContractId,
-                          Base64Decoder().convert(token!.imageBase64!),
+                          iconBytes,
                         ),
                         width: 32,
                         height: 32,

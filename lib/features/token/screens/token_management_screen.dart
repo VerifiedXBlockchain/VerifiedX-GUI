@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:auto_route/auto_route.dart';
@@ -26,6 +25,7 @@ import '../models/token_details.dart';
 import '../models/token_sc_feature.dart';
 import '../providers/token_nfts_provider.dart';
 import 'token_topic_detail_screen.dart';
+import '../../../utils/drawable_image.dart';
 import '../../../utils/toast.dart';
 import '../../../core/utils.dart';
 
@@ -127,14 +127,7 @@ class TokenManagementScreen extends BaseScreen {
 
   @override
   AppBar? appBar(BuildContext context, WidgetRef ref) {
-    Uint8List? imageData;
-    if (token.imageBase64 != null && token.imageBase64!.isNotEmpty) {
-      try {
-        imageData = Base64Decoder().convert(token.imageBase64!);
-      } catch (e) {
-        print("base64 image error");
-      }
-    }
+    final imageData = drawableTokenIcon(token.imageBase64);
 
     return AppBar(
       backgroundColor: Colors.black54,
