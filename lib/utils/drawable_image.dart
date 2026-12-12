@@ -126,8 +126,9 @@ bool _isPng(Uint8List b, int maxSide) {
 }
 
 // A JPEG: SOI, marker segments each within the bytes, a frame header with a
-// size before the first scan, each scan's data read through to the next
-// marker, and EOI as the last two bytes.
+// size and 1 to 4 components before the first scan, each scan's header naming
+// 1 to 4 components and followed by data read through to the next marker, and
+// EOI as the last two bytes.
 bool _isJpeg(Uint8List b, int maxSide) {
   final n = b.length;
   if (n < 4 || b[0] != 0xFF || b[1] != 0xD8 || b[n - 2] != 0xFF || b[n - 1] != 0xD9) {
@@ -159,6 +160,10 @@ bool _isJpeg(Uint8List b, int maxSide) {
       if (length < 8) {
         return false;
       }
+      final frameComponents = b[pos + 7];
+      if (frameComponents < 1 || frameComponents > 4 || length != 8 + 3 * frameComponents) {
+        return false;
+      }
       final height = (b[pos + 3] << 8) | b[pos + 4];
       final width = (b[pos + 5] << 8) | b[pos + 6];
       if (width == 0 || height == 0 || width > maxSide || height > maxSide) {
@@ -166,11 +171,18 @@ bool _isJpeg(Uint8List b, int maxSide) {
       }
       sawFrame = true;
     }
-    pos += length;
     if (marker == 0xDA) {
-      if (!sawFrame) {
+      if (!sawFrame || length < 3) {
         return false;
       }
+      final scanComponents = b[pos + 2];
+      if (scanComponents < 1 || scanComponents > 4 || length != 6 + 2 * scanComponents) {
+        return false;
+      }
+    }
+    pos += length;
+    if (marker == 0xDA) {
+      final dataStart = pos;
       // The scan's data: 0xFF is followed by 0x00 (a stuffed byte), a restart
       // marker or more 0xFF; any other marker ends the data.
       while (true) {
@@ -189,6 +201,9 @@ bool _isJpeg(Uint8List b, int maxSide) {
         if (next == 0xFF) {
           pos++;
           continue;
+        }
+        if (pos == dataStart) {
+          return false; // a scan with no data
         }
         if (next == 0xD9) {
           return pos + 2 == n;

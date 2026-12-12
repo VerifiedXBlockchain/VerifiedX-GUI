@@ -54,6 +54,13 @@ void main() {
       final jpeg = _jpeg();
       expect(drawableTokenIcon(base64Encode(_join([jpeg, _webp, [0xFF, 0xD9]]))), isNull);
       expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, jpeg.length - 2), [0x12, 0x34, 0xFF, 0xD9]]))), isNotNull);
+      var sos = 2;
+      while (!(jpeg[sos] == 0xFF && jpeg[sos + 1] == 0xDA)) {
+        sos++;
+      }
+      final sosLength = (jpeg[sos + 2] << 8) | jpeg[sos + 3];
+      expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, sos), [0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9]]))), isNull);
+      expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, sos + 2 + sosLength), [0xFF, 0xD9]]))), isNull);
       expect(drawableTokenIcon('not base64!'), isNull);
     });
 
