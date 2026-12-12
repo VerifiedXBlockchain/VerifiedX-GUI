@@ -182,7 +182,8 @@ bool _isJpeg(Uint8List b, int maxSide) {
     }
     pos += length;
     if (marker == 0xDA) {
-      final dataStart = pos;
+      // A byte of the scan's data, a stuffed 0xFF included (fill bytes are not data).
+      var scanData = false;
       // The scan's data: 0xFF is followed by 0x00 (a stuffed byte), a restart
       // marker or more 0xFF; any other marker ends the data.
       while (true) {
@@ -190,11 +191,17 @@ bool _isJpeg(Uint8List b, int maxSide) {
           return false;
         }
         if (b[pos] != 0xFF) {
+          scanData = true;
           pos++;
           continue;
         }
         final next = b[pos + 1];
-        if (next == 0x00 || (next >= 0xD0 && next <= 0xD7)) {
+        if (next == 0x00) {
+          scanData = true;
+          pos += 2;
+          continue;
+        }
+        if (next >= 0xD0 && next <= 0xD7) {
           pos += 2;
           continue;
         }
@@ -202,7 +209,7 @@ bool _isJpeg(Uint8List b, int maxSide) {
           pos++;
           continue;
         }
-        if (pos == dataStart) {
+        if (!scanData) {
           return false; // a scan with no data
         }
         if (next == 0xD9) {

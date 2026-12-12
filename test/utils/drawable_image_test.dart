@@ -61,6 +61,7 @@ void main() {
       final sosLength = (jpeg[sos + 2] << 8) | jpeg[sos + 3];
       expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, sos), [0xFF, 0xDA, 0x00, 0x02, 0xFF, 0xD9]]))), isNull);
       expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, sos + 2 + sosLength), [0xFF, 0xD9]]))), isNull);
+      expect(drawableTokenIcon(base64Encode(_join([jpeg.sublist(0, sos + 2 + sosLength), [0xFF, 0xFF, 0xFF, 0xD9]]))), isNull);
       expect(drawableTokenIcon('not base64!'), isNull);
     });
 
