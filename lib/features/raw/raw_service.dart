@@ -12,6 +12,7 @@ import '../nft/models/nft.dart';
 import '../nft/models/web_nft.dart';
 import '../transactions/models/web_transaction.dart';
 import '../transactions/providers/web_transaction_list_provider.dart';
+import '../web/utils/contract_data_check.dart';
 import '../web/utils/raw_transaction.dart';
 import '../web/utils/signature_check.dart';
 import '../web/utils/transaction_hash.dart';
@@ -65,20 +66,28 @@ class RawService extends BaseService {
     }
   }
 
+  /// The fee the node quotes for [transactionData]. Null for a fee Core would
+  /// refuse: it takes none of 1 VFX or more.
   Future<double?> getFee(
     Map<String, dynamic> transactionData,
   ) async {
+    hashError = null;
     try {
       final response = await postJson('/fee', params: {'transaction': transactionData});
-      return response['data']['Fee'];
+      final double fee = response['data']['Fee'];
+      if (!(fee >= 0 && fee < 1)) {
+        hashError = globalL10n.webSigningAnswerMismatch;
+        return null;
+      }
+      return fee;
     } catch (e) {
       print(e);
       return null;
     }
   }
 
-  /// Why the last [getHash] gave no hash, when the answer was the problem and
-  /// not the request. Null otherwise.
+  /// Why the last [getFee] or [getHash] gave nothing, when the answer was the
+  /// problem and not the request. Null otherwise.
   String? hashError;
 
   /// The node's hash for [transactionData], once the page has worked out that
@@ -192,6 +201,10 @@ class RawService extends BaseService {
         return false;
       }
       final data = response['data'];
+      if (!contractCreationMatches(data)) {
+        Toast.error(contractDataError(data) ?? globalL10n.r3bErrorGeneratingScData);
+        return false;
+      }
 
       final generated = await RawTransaction.generate(
         keypair: keypair,
@@ -239,6 +252,10 @@ class RawService extends BaseService {
         return null;
       }
       final data = response['data'];
+      if (!contractCreationMatches(data)) {
+        Toast.error(contractDataError(data) ?? globalL10n.r3bErrorGeneratingScData);
+        return null;
+      }
 
       final generated = await RawTransaction.generate(
         keypair: keypair,

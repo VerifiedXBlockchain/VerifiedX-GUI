@@ -27,7 +27,18 @@ bool contractDataMatches(
   return {'Function': function, 'ContractUID': scId, ...expected}.entries.every((entry) => call[entry.key] == entry.value);
 }
 
-/// What to show when [contractDataMatches] refused [data]: the explorer's own
+/// Whether contract [data] the explorer compiled creates one new contract, and
+/// nothing else. Core compiles every new contract to one of these two calls,
+/// and names the contract itself.
+bool contractCreationMatches(dynamic data) =>
+    data is List &&
+    data.length == 1 &&
+    data.single is Map &&
+    const ['Mint()', 'TokenDeploy()'].contains(data.single['Function']) &&
+    data.single['ContractUID'] is String &&
+    (data.single['ContractUID'] as String).isNotEmpty;
+
+/// What to show when [contractDataMatches] or [contractCreationMatches] refused [data]: the explorer's own
 /// error when it sent one instead of the data, and null when nothing came.
 String? contractDataError(dynamic data) {
   if (data == null) {

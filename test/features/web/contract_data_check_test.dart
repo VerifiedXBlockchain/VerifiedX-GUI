@@ -42,6 +42,31 @@ void main() {
     }
   });
 
+  test('a new contract is one creating call that names it', () {
+    for (final function in ['Mint()', 'TokenDeploy()']) {
+      final create = {'Function': function, 'ContractUID': 'sc:1', 'Data': 'H4sI', 'MD5List': 'NA'};
+      expect(contractCreationMatches([create]), isTrue);
+      for (final data in [
+        null,
+        'text',
+        [],
+        create,
+        [create, create],
+        [
+          {...create, 'Function': 'Transfer()'}
+        ],
+        [
+          {...create, 'ContractUID': ''}
+        ],
+        [
+          {...create, 'ContractUID': null}
+        ],
+      ]) {
+        expect(contractCreationMatches(data), isFalse, reason: '$data');
+      }
+    }
+  });
+
   test("the explorer's own error is shown when it sent one", () {
     expect(contractDataError({'Result': 'Fail', 'Message': 'Not found'}), 'Not found');
     expect(contractDataError([call]), globalL10n.webSigningAnswerMismatch);

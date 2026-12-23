@@ -1,5 +1,6 @@
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rbx_wallet/app.dart';
 import 'package:rbx_wallet/core/app_constants.dart';
@@ -167,6 +168,59 @@ void main() {
     use(FakeRawNode());
     expect(await service.getHash(transaction), isNotNull);
     expect(service.hashError, isNull);
+  });
+
+  test('a fee that Core would refuse is not signed', () async {
+    for (final fee in [1.0, 5000.5, -0.1]) {
+      final node = FakeRawNode(answers: {
+        '/fee': {'Result': 'Success', 'Fee': fee}
+      });
+      use(node);
+      final result = await generate(_cases.first);
+      expect(result.txData, isNull);
+      expect(result.refusalMessage, globalL10n.webSigningAnswerMismatch);
+      expect(node.paths.map((p) => p.split('/').first), ['timestamp', 'nonce', 'fee']);
+    }
+    use(FakeRawNode(answers: {
+      '/fee': {'Result': 'Success', 'Fee': 0.99999999}
+    }));
+    expect((await generate(_cases.first)).txData, isNotNull);
+  });
+
+  group('creating a contract', () {
+    Future<List<dynamic>> create(FakeRawNode node) async {
+      use(node);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final ref = container.read(Provider<Ref>((ref) => ref));
+      return [
+        await RawService().compileAndMintSmartContract({'Name': 'My art'}, testKeypair, ref),
+        await RawService().compileAndMintSmartContractAndGetHash({'Name': 'My art'}, testKeypair, ref, TxType.tokenDeploy),
+      ];
+    }
+
+    test('signs and sends what creates one', () async {
+      for (final function in ['Mint()', 'TokenDeploy()']) {
+        final node = FakeRawNode(answers: {
+          '/smart-contract-data/': [
+            {'Function': function, 'ContractUID': _sc, 'Data': 'H4sI', 'MD5List': 'NA'}
+          ]
+        });
+        expect(await create(node), [true, 'sent']);
+        expect(node.paths.where((p) => p.startsWith('send')), hasLength(2));
+      }
+    });
+
+    test('signs nothing else', () async {
+      final node = FakeRawNode(answers: {
+        '/smart-contract-data/': [
+          {'Function': 'Transfer()', 'ContractUID': _sc, 'ToAddress': _to}
+        ]
+      });
+      expect(await create(node), [false, null]);
+      expect(node.signatures, isEmpty);
+      expect(node.paths.toSet(), {'smart-contract-data/'});
+    });
   });
 
   group('getSignature', () {
