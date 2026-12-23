@@ -25,6 +25,7 @@ import '../../btc_web/models/watched_withdrawal.dart';
 import '../../btc_web/providers/btc_web_vbtc_token_list_provider.dart';
 import '../../btc_web/utils/vbtc_multi_allocator.dart';
 import '../../btc_web/utils/vbtc_multi_withdrawal.dart';
+import '../../btc_web/utils/vbtc_signing_checks.dart';
 import '../../btc_web/services/frost_resume_guard.dart';
 import '../../btc_web/services/vbtc_media_detection.dart';
 import '../../btc_web/services/pending_frost_signing_job_service.dart';
@@ -35,6 +36,7 @@ import '../../keygen/models/ra_keypair.dart';
 import '../../raw/raw_service.dart';
 import '../../transactions/models/web_transaction.dart';
 import '../../transactions/providers/web_transaction_list_provider.dart';
+import '../../web/utils/contract_data_check.dart';
 import '../../web/utils/pending_debits.dart';
 import '../../../core/utils/user_error_message.dart';
 import '../models/new_token_topic.dart';
@@ -106,7 +108,7 @@ class WebTokenActionsManager {
     }
 
     final tx = await RawService()
-        .sendTransaction(transactionData: txData, execute: true, ref: ref);
+        .sendTransaction(transactionData: txData, ref: ref);
 
     if (showLoader) {
       ref.read(globalLoadingProvider.notifier).complete();
@@ -415,6 +417,15 @@ class WebTokenActionsManager {
         Toast.error(response['message'] ?? globalL10n.bw2FailedPrepareOwnershipTransfer);
         return false;
       }
+      if (!contractDataMatches(
+        response['tx_data'],
+        function: 'Transfer()',
+        scId: scIdentifier,
+        expected: {'ToAddress': toAddress},
+      )) {
+        Toast.error(globalL10n.webSigningAnswerMismatch);
+        return false;
+      }
 
       // Step 3: Build, sign, send via standard raw TX pipeline
       return await _verifyConfirmAndSendTx(
@@ -488,6 +499,16 @@ class WebTokenActionsManager {
 
       if (prepared['success'] != true || prepared['Hash'] == null) {
         Toast.error(prepared['message'] ?? globalL10n.bw2FailedPrepareTransfer);
+        return false;
+      }
+      if (!vbtcTransferMatches(
+        prepared,
+        scIdentifier: token.scIdentifier,
+        fromAddress: fromAddress,
+        toAddress: toAddress,
+        amount: amount,
+      )) {
+        Toast.error(globalL10n.webSigningAnswerMismatch);
         return false;
       }
 
@@ -568,6 +589,17 @@ class WebTokenActionsManager {
       if (prepared['success'] != true || prepared['Hash'] == null) {
         return {'success': false, 'message': prepared['message'] ?? globalL10n.bw2FailedPrepareWithdrawalRequest};
       }
+      final share = VbtcAllocationInput(scIdentifier: scIdentifier, amount: amount);
+      if (!vbtcWithdrawalRequestMatches(
+        prepared,
+        requestorAddress: requestorAddress,
+        btcAddress: btcAddress,
+        totalAmount: amount,
+        feeRate: feeRate,
+        shares: [share],
+      )) {
+        return {'success': false, 'message': globalL10n.webSigningAnswerMismatch};
+      }
 
       final confirmed = await ConfirmDialog.show(
         title: globalL10n.bw2ConfirmWithdrawalRequest,
@@ -602,7 +634,7 @@ class WebTokenActionsManager {
               height: 0,
               data: vbtcWithdrawalPendingData(
                 prepared['Data'],
-                [VbtcAllocationInput(scIdentifier: scIdentifier, amount: amount)],
+                [share],
               ),
             ),
           );
@@ -651,7 +683,15 @@ class WebTokenActionsManager {
         Toast.error(prepared['message'] ?? globalL10n.bw2FailedPrepareWithdrawalRequest);
         return null;
       }
-      if (!vbtcPreparedWithdrawalMatches(prepared, shares: shares, btcAddress: btcAddress)) {
+      if (!vbtcPreparedWithdrawalMatches(prepared, shares: shares, btcAddress: btcAddress) ||
+          !vbtcWithdrawalRequestMatches(
+            prepared,
+            requestorAddress: keypair.address,
+            btcAddress: btcAddress,
+            totalAmount: totalAmount,
+            feeRate: feeRate,
+            shares: shares,
+          )) {
         Toast.error(globalL10n.btcMultiWdPreparedMismatch);
         return null;
       }
@@ -791,6 +831,17 @@ class WebTokenActionsManager {
           'success': false,
           'message': prepared['message'] ?? 'Failed to prepare the completion transaction',
         };
+      }
+      if (!vbtcWithdrawalCompleteMatches(
+        prepared,
+        scIdentifier: scIdentifier,
+        fromAddress: keypair.address,
+        requestHash: requestHash,
+        btcTxHash: btcTxHash,
+        amount: amount,
+        btcDestination: btcDestination,
+      )) {
+        return {'success': false, 'message': globalL10n.webSigningAnswerMismatch};
       }
 
       final hash = prepared['Hash'] as String;
@@ -1061,6 +1112,13 @@ class WebTokenActionsManager {
         withdrawalAmount = (prepared['Amount'] as num?)?.toDouble() ?? 0;
         btcDestination = prepared['BTCDestination'] as String? ?? '';
 
+        if (!vbtcSessionMessageMatches(startMessage,
+                sessionId: sessionId, ownerAddress: keypair.address, timestamp: startTimestamp) ||
+            !vbtcSessionMessageMatches(shareMessage,
+                sessionId: sessionId, ownerAddress: keypair.address, timestamp: shareTimestamp)) {
+          return {'success': false, 'message': globalL10n.webSigningAnswerMismatch};
+        }
+
         // Step 2: Sign both messages (same pattern as ceremony)
         final startSig = await RawTransaction.getSignature(
           message: startMessage,
@@ -1092,8 +1150,14 @@ class WebTokenActionsManager {
             final inputIndex = entry['InputIndex'] as int? ?? 0;
             if (inputIndex == 0) continue;
 
+            final message = entry['Message'] as String;
+            if (!vbtcSessionMessageMatches(message,
+                sessionId: '$sessionId:i$inputIndex', ownerAddress: keypair.address, timestamp: startTimestamp)) {
+              return {'success': false, 'message': globalL10n.webSigningAnswerMismatch};
+            }
+
             final sig = await RawTransaction.getSignature(
-              message: entry['Message'] as String,
+              message: message,
               privateKey: keypair.private,
               publicKey: keypair.public,
             );
@@ -1277,6 +1341,15 @@ class WebTokenActionsManager {
 
       if (prepared['success'] != true || prepared['Hash'] == null) {
         Toast.error(prepared['message'] ?? globalL10n.bw2FailedPrepareCancellation);
+        return false;
+      }
+      if (!vbtcWithdrawalCancelMatches(
+        prepared,
+        scIdentifier: scIdentifier,
+        requestorAddress: requestorAddress,
+        requestHash: requestHash,
+      )) {
+        Toast.error(globalL10n.webSigningAnswerMismatch);
         return false;
       }
 

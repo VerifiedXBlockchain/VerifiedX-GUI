@@ -250,7 +250,6 @@ class CreateAdnrDialog extends BaseComponent {
 
                       final tx = await RawService().sendTransaction(
                           transactionData: txData,
-                          execute: true,
                           widgetRef: ref);
                       ref.read(globalLoadingProvider.notifier).complete();
 
@@ -264,7 +263,7 @@ class CreateAdnrDialog extends BaseComponent {
                         return;
                       }
 
-                      Toast.error();
+                      Toast.error(tx?['Message']);
                     } else {
                       ref.read(globalLoadingProvider.notifier).start();
                       final result = await AdnrService()

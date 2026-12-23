@@ -950,7 +950,7 @@ class SendFormProvider extends StateNotifier<SendFormModel> {
 
         if (confirmed == true) {
           ref.read(globalLoadingProvider.notifier).start();
-          final tx = await RawService().sendTransaction(transactionData: txData, execute: true, ref: ref);
+          final tx = await RawService().sendTransaction(transactionData: txData, ref: ref);
 
           ref.read(globalLoadingProvider.notifier).complete();
 
@@ -962,7 +962,7 @@ class SendFormProvider extends StateNotifier<SendFormModel> {
             }
           }
 
-          Toast.error();
+          Toast.error(tx?['Message']);
         }
       } else {
         Toast.error(generated.refusalMessage);

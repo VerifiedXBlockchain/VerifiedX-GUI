@@ -17,6 +17,7 @@ import '../../transactions/models/web_transaction.dart';
 import '../../transactions/providers/web_transaction_list_provider.dart';
 import '../../web/utils/raw_transaction.dart';
 import '../providers/btc_web_vbtc_token_list_provider.dart';
+import '../utils/vbtc_signing_checks.dart';
 
 enum _CeremonyStep { initiating, polling, creatingContract, success, failure }
 
@@ -113,6 +114,17 @@ class _WebMpcCeremonyDialogState extends ConsumerState<WebMpcCeremonyDialog> {
       final startTimestamp = messages['start_timestamp'] as int;
       final shareMessage = messages['share_distribution_message'] as String;
       final shareTimestamp = messages['share_distribution_timestamp'] as int;
+
+      if (!vbtcSessionMessageMatches(startMessage,
+              sessionId: sessionId, ownerAddress: widget.ownerAddress, timestamp: startTimestamp) ||
+          !vbtcSessionMessageMatches(shareMessage,
+              sessionId: sessionId, ownerAddress: widget.ownerAddress, timestamp: shareTimestamp)) {
+        setState(() {
+          _step = _CeremonyStep.failure;
+          _errorMessage = AppLocalizations.of(context).webSigningAnswerMismatch;
+        });
+        return;
+      }
 
       // Step 2: Sign both messages
       final startSig = await RawTransaction.getSignature(
@@ -260,6 +272,13 @@ class _WebMpcCeremonyDialogState extends ConsumerState<WebMpcCeremonyDialog> {
         setState(() {
           _step = _CeremonyStep.failure;
           _errorMessage = prepared['message'] ?? AppLocalizations.of(context).bw2FailedPrepareContractCreation;
+        });
+        return;
+      }
+      if (!vbtcCreateMatches(prepared, ownerAddress: widget.ownerAddress)) {
+        setState(() {
+          _step = _CeremonyStep.failure;
+          _errorMessage = AppLocalizations.of(context).webSigningAnswerMismatch;
         });
         return;
       }

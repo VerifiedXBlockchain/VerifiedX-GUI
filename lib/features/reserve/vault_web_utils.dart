@@ -93,7 +93,7 @@ Future<bool?> activateVaultAccountWeb({
 
   final hash = (await txService.getHash(txData));
   if (hash == null) {
-    if (!silent) Toast.error(globalL10n.r3dFailedParseHash);
+    if (!silent) Toast.error(txService.hashError ?? globalL10n.r3dFailedParseHash);
     loadingProvider?.complete();
     return false;
   }
@@ -130,18 +130,7 @@ Future<bool?> activateVaultAccountWeb({
     signature: signature,
   );
 
-  final verifyTransactionData = (await txService.sendTransaction(
-    transactionData: txData,
-    execute: false,
-  ));
-
-  if (verifyTransactionData == null) {
-    if (!silent) Toast.error(globalL10n.r3dTransactionNotValid);
-    loadingProvider?.complete();
-    return false;
-  }
-
-  final tx = await RawService().sendTransaction(transactionData: txData, execute: true, widgetRef: widgetRef, ref: ref);
+  final tx = await RawService().sendTransaction(transactionData: txData, widgetRef: widgetRef, ref: ref);
 
   if (tx != null) {
     if (tx['Result'] == "Success") {
@@ -156,7 +145,7 @@ Future<bool?> activateVaultAccountWeb({
     }
   }
 
-  if (!silent) Toast.error();
+  if (!silent) Toast.error(tx?['Message']);
   loadingProvider?.complete();
   return false;
 }

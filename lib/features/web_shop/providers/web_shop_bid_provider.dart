@@ -218,7 +218,7 @@ class WebBidListProvider extends StateNotifier<List<Bid>> {
 
       final royaltyHash = await txService.getHash(royaltyData);
       if (royaltyHash == null) {
-        Toast.error(globalL10n.mktCouldNotGenerateHashToast, surpressErrors);
+        Toast.error(txService.hashError ?? globalL10n.mktCouldNotGenerateHashToast, surpressErrors);
         return false;
       }
 
@@ -304,7 +304,7 @@ class WebBidListProvider extends StateNotifier<List<Bid>> {
 
     final hash = await txService.getHash(txData);
     if (hash == null) {
-      Toast.error(globalL10n.mktCouldNotGenerateHashToast, surpressErrors);
+      Toast.error(txService.hashError ?? globalL10n.mktCouldNotGenerateHashToast, surpressErrors);
       return false;
     }
 
@@ -386,7 +386,7 @@ class WebBidListProvider extends StateNotifier<List<Bid>> {
 
     final hashPrimary = await txService.getHash(primaryTxData);
     if (hashPrimary == null) {
-      Toast.error(globalL10n.mktCouldNotGenerateHashToast, surpressErrors);
+      Toast.error(txService.hashError ?? globalL10n.mktCouldNotGenerateHashToast, surpressErrors);
       return false;
     }
 
@@ -429,27 +429,8 @@ class WebBidListProvider extends StateNotifier<List<Bid>> {
       return primaryTxData;
     }
 
-    final verifyTransactionData = (await txService.sendTransaction(
-      transactionData: primaryTxData,
-      execute: false,
-    ));
-
-    if (verifyTransactionData == null) {
-      Toast.error(globalL10n.mktCouldNotVerifyTransactionToast, surpressErrors);
-      return false;
-    }
-
-    if (verifyTransactionData['Result'] != "Success") {
-      print(verifyTransactionData['Message']);
-      Toast.error(verifyTransactionData['Message'], surpressErrors);
-      return false;
-    }
-
-    Toast.message(verifyTransactionData['Message'], surpressErrors);
-
     final tx = await txService.sendTransaction(
       transactionData: primaryTxData,
-      execute: true,
     );
 
     if (tx != null) {
@@ -459,7 +440,7 @@ class WebBidListProvider extends StateNotifier<List<Bid>> {
       }
     }
 
-    Toast.error(globalL10n.mktProblemOccurredToast, surpressErrors);
+    Toast.error(tx?['Message'] ?? globalL10n.mktProblemOccurredToast, surpressErrors);
     return false;
   }
 

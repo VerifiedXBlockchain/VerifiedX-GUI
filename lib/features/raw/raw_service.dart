@@ -13,6 +13,8 @@ import '../nft/models/web_nft.dart';
 import '../transactions/models/web_transaction.dart';
 import '../transactions/providers/web_transaction_list_provider.dart';
 import '../web/utils/raw_transaction.dart';
+import '../web/utils/signature_check.dart';
+import '../web/utils/transaction_hash.dart';
 
 class WebWithdrawlBtcResult {
   final String txHash;
@@ -75,37 +77,45 @@ class RawService extends BaseService {
     }
   }
 
+  /// Why the last [getHash] gave no hash, when the answer was the problem and
+  /// not the request. Null otherwise.
+  String? hashError;
+
+  /// The node's hash for [transactionData], once the page has worked out that
+  /// it is the hash of exactly that transaction. Null for any other answer,
+  /// which must not be signed.
   Future<String?> getHash(
     Map<String, dynamic> transactionData,
   ) async {
+    hashError = null;
     try {
       final response = await postJson(
         '/hash',
         params: {'transaction': transactionData},
       );
-      return response['data']['Hash'];
+      final hash = response['data']['Hash'];
+      if (hash is! String) {
+        return null;
+      }
+      if (!TransactionHash.matches(transactionData, hash)) {
+        hashError = globalL10n.webSigningAnswerMismatch;
+        return null;
+      }
+      return hash;
     } catch (e) {
       print(e);
       return null;
     }
   }
 
-  Future<bool> validateSignature(String message, String address, String signature) async {
-    try {
-      final response = await postJson(
-        absoluteUrl('/validate-signature/$message/$address/$signature/'),
-        cleanPath: false,
-      );
-      return response['data'] == true;
-    } catch (e) {
-      print(e);
-      return false;
-    }
-  }
+  /// Checked in the page: a signature leaves it only with the send.
+  Future<bool> validateSignature(String message, String address, String signature) async =>
+      signatureIsValid(message: message, address: address, signature: signature);
 
+  /// Broadcasts a signed transaction. Call it only once the person confirmed:
+  /// it is the first time the signature leaves the page.
   Future<Map<String, dynamic>?> sendTransaction({
     required Map<String, dynamic> transactionData,
-    bool execute = false,
     Ref? ref,
     WidgetRef? widgetRef,
   }) async {
@@ -116,12 +126,12 @@ class RawService extends BaseService {
 
     try {
       final response = await postJson(
-        execute ? '/send' : '/verify',
+        '/send',
         params: {'transaction': data},
       );
 
       if (response['data']['Result'] == "Success") {
-        if (execute && (ref != null || widgetRef != null)) {
+        if (ref != null || widgetRef != null) {
           final pendingTx = WebTransaction(
             hash: transactionData['Hash'],
             toAddress: transactionData['ToAddress'],
@@ -140,9 +150,28 @@ class RawService extends BaseService {
             widgetRef.read(webTransactionListProvider(transactionData['FromAddress']).notifier).insertPendingTx(pendingTx);
           }
         }
+      } else {
+        final reason = await _refusalReason(data);
+        if (reason != null) {
+          return {...response['data'], 'Message': reason};
+        }
       }
 
       return response['data'];
+    } catch (e) {
+      print(e);
+      return null;
+    }
+  }
+
+  /// Why the node refused [transactionData]. Its answer to a send says only
+  /// that the transaction was not verified; the reason comes from asking it to
+  /// verify the same transaction. Null when it gives none.
+  Future<String?> _refusalReason(Map<String, dynamic> transactionData) async {
+    try {
+      final response = await postJson('/verify', params: {'transaction': transactionData});
+      final message = response['data']['Message'];
+      return response['data']['Result'] == "Fail" && message is String && message.trim().isNotEmpty ? message : null;
     } catch (e) {
       print(e);
       return null;
@@ -181,7 +210,6 @@ class RawService extends BaseService {
 
       final tx = await RawService().sendTransaction(
         transactionData: txData,
-        execute: true,
         ref: ref,
       );
 
@@ -189,6 +217,7 @@ class RawService extends BaseService {
         return true;
       }
 
+      Toast.error(tx?['Message']);
       return false;
     } catch (e) {
       print(e);
@@ -228,7 +257,6 @@ class RawService extends BaseService {
 
       final tx = await RawService().sendTransaction(
         transactionData: txData,
-        execute: true,
         ref: ref,
       );
 
@@ -236,6 +264,7 @@ class RawService extends BaseService {
         return tx['Hash'].toString();
       }
 
+      Toast.error(tx?['Message']);
       return null;
     } catch (e) {
       print(e);

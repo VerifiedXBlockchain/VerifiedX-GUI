@@ -126,7 +126,7 @@ class WebRecoverRaButton extends BaseComponent {
 
         final hash = (await txService.getHash(txData));
         if (hash == null) {
-          Toast.error(l10n.r3fFailedParseHash);
+          Toast.error(txService.hashError ?? l10n.r3fFailedParseHash);
           loadingProvider.complete();
           return false;
         }
@@ -164,20 +164,8 @@ class WebRecoverRaButton extends BaseComponent {
           unlockTimestamp: 0,
         );
 
-        final verifyTransactionData = (await txService.sendTransaction(
-          transactionData: txData,
-          execute: false,
-        ));
-
-        if (verifyTransactionData == null) {
-          Toast.error(l10n.webErrorTxInvalid);
-          loadingProvider.complete();
-          return false;
-        }
-
         final tx = await RawService().sendTransaction(
           transactionData: txData,
-          execute: true,
           widgetRef: ref,
         );
 
@@ -190,7 +178,7 @@ class WebRecoverRaButton extends BaseComponent {
           }
         }
 
-        Toast.error();
+        Toast.error(tx?['Message']);
         loadingProvider.complete();
         return false;
       },

@@ -95,7 +95,7 @@ Future<bool> broadcastShopTx(
   final hash = (await txService.getHash(txData));
 
   if (hash == null) {
-    Toast.error(globalL10n.r3bFailedParseHash);
+    Toast.error(txService.hashError ?? globalL10n.r3bFailedParseHash);
     return false;
   }
 
@@ -134,22 +134,8 @@ Future<bool> broadcastShopTx(
     signature: signature,
   );
 
-  final verifyTransactionData = (await txService.sendTransaction(
-    transactionData: txData,
-    execute: false,
-  ));
-  if (verifyTransactionData == null) {
-    Toast.error(globalL10n.r3bCouldNotVerifyTx);
-    return false;
-  }
-  if (verifyTransactionData['Result'] != "Success") {
-    Toast.error(verifyTransactionData['Message']);
-    return false;
-  }
-
   final tx = await RawService().sendTransaction(
     transactionData: txData,
-    execute: true,
   );
 
   if (tx != null) {

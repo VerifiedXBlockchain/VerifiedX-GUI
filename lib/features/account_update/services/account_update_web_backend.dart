@@ -4,14 +4,17 @@ import '../../../core/app_constants.dart';
 import '../../../core/env.dart';
 import '../../../core/services/base_service.dart';
 import '../../../core/services/explorer_service.dart';
+import '../../../l10n/l10n_helper.dart';
 import '../../btc/services/btc_fee_rate_service.dart';
 import '../../btc_web/models/btc_web_account.dart';
 import '../../btc_web/services/btc_web_service.dart';
 import '../../btc_web/services/vbtc_media_detection.dart';
+import '../../btc_web/utils/vbtc_signing_checks.dart';
 import '../../keygen/models/keypair.dart';
 import '../../keygen/models/ra_keypair.dart';
 import '../../raw/raw_service.dart';
 import '../../send/send_amount.dart';
+import '../../web/utils/contract_data_check.dart';
 import '../../web/utils/pending_debits.dart';
 import '../../web/utils/raw_transaction.dart';
 import '../account_update_copy.dart';
@@ -209,8 +212,8 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     return explorer.transactionState(hash);
   }
 
-  /// Signs and has the node verify a transaction from [from] (the old address
-  /// unless given); the broadcast goes through Spyglass's /send.
+  /// Signs a transaction from [from] (the old address unless given); the
+  /// broadcast goes through Spyglass's /send.
   Future<PreparedAccountUpdateStep> _raw({
     required String toAddress,
     required int txType,
@@ -234,7 +237,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     return PreparedAccountUpdateStep(
       txHash: txData['Hash']?.toString(),
       broadcast: () async {
-        final result = await RawService().sendTransaction(transactionData: txData, execute: true);
+        final result = await RawService().sendTransaction(transactionData: txData);
         if (result == null || result['Result'] != 'Success') {
           throw AccountUpdateException(result?['Message']?.toString() ?? AccountUpdateCopy.errorBroadcast);
         }
@@ -259,6 +262,12 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     throw const AccountUpdateException(AccountUpdateCopy.errorBeacon);
   }
 
+  void _checkTransfer(dynamic data, String scId, String toAddress) {
+    if (!contractDataMatches(data, function: 'Transfer()', scId: scId, expected: {'ToAddress': toAddress})) {
+      throw AccountUpdateException(contractDataError(data) ?? AccountUpdateCopy.errorBuildTx);
+    }
+  }
+
   Future<PreparedAccountUpdateStep> _vaultOwnership(String scId, String toAddress) async {
     final locator = await _beaconLocator(scId, toAddress, hasNoMedia: () async {
       final token = await explorer.getWebVbtcV2TokenDetail(scId);
@@ -272,6 +281,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     if (response['success'] != true || response['tx_data'] == null) {
       throw AccountUpdateException(response['message']?.toString() ?? AccountUpdateCopy.errorBuildTx);
     }
+    _checkTransfer(response['tx_data'], scId, toAddress);
     return _raw(toAddress: toAddress, txType: TxType.tokenizeTx, data: response['tx_data']);
   }
 
@@ -286,6 +296,7 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     final locator = mediaLess ? "NA" : await _beaconLocator(id, toAddress, hasNoMedia: () async => false);
     final data = await RawService().nftTransferData(id, toAddress, locator);
     if (data == null) throw const AccountUpdateException(AccountUpdateCopy.errorBuildTx);
+    _checkTransfer(data, id, toAddress);
     return _raw(toAddress: toAddress, txType: TxType.nftTx, data: data);
   }
 
@@ -329,6 +340,9 @@ class AccountUpdateWebBackend implements AccountUpdateBackend {
     final hash = prepared['Hash']?.toString();
     if (prepared['success'] != true || hash == null) {
       throw AccountUpdateException(prepared['message']?.toString() ?? AccountUpdateCopy.errorBuildTx);
+    }
+    if (!vbtcTransferMatches(prepared, scIdentifier: scId, fromAddress: _old, toAddress: toAddress, amount: available)) {
+      throw AccountUpdateException(globalL10n.webSigningAnswerMismatch);
     }
     final signature = await RawTransaction.getSignature(
       message: hash,
