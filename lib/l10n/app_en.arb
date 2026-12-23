@@ -1250,7 +1250,7 @@
   "@btcUseWizard": {
     "description": "Button to launch the guided vBTC wizard."
   },
-  "btcValidTxTitle": "Valid Transaction",
+  "btcValidTxTitle": "Confirm Transaction",
   "@btcValidTxTitle": {
     "description": "Confirm dialog title shown when a transaction is valid."
   },
@@ -1760,7 +1760,7 @@
       }
     }
   },
-  "bw2TxVerifiedFeeBody": "Transaction verified. There will be a fee of {fee} VFX. Would you like to proceed?",
+  "bw2TxVerifiedFeeBody": "Your transaction is ready to send. There will be a fee of {fee} VFX. Would you like to proceed?",
   "@bw2TxVerifiedFeeBody": {
     "placeholders": {
       "fee": {
@@ -5152,7 +5152,7 @@
     }
   },
   "r3eBtcDomainBroadcasted": "BTC Domain Transaction has been broadcasted. See log for hash.",
-  "r3eBtcDomainValidBody": "The BTC Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX",
+  "r3eBtcDomainValidBody": "The BTC Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX",
   "@r3eBtcDomainValidBody": {
     "placeholders": {
       "domain": {
@@ -5385,7 +5385,7 @@
       }
     }
   },
-  "r3eVfxDomainValidBody": "The VFX Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX",
+  "r3eVfxDomainValidBody": "The VFX Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX",
   "@r3eVfxDomainValidBody": {
     "placeholders": {
       "domain": {
@@ -5597,7 +5597,7 @@
   "r3gActiveColon": "Active:",
   "r3gAdditionalAssetsColon": "Additional Assets:",
   "r3gAddressCopiedDot": "Address copied to clipboard.",
-  "r3gAdnrCreateConfirmBody": "The {currency} Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX",
+  "r3gAdnrCreateConfirmBody": "The {currency} Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX",
   "@r3gAdnrCreateConfirmBody": {
     "placeholders": {
       "currency": {
@@ -7542,7 +7542,7 @@
   },
   "svcTransactionNotValid": "Transaction not valid",
   "svcUnimplemented": "Unimplemented",
-  "svcValidTxConfirmBody": "This transaction is valid and is ready to send.\nAre you sure you want to proceed?\n\nTo: {toAddress}\n\nAmount: {amount} VFX",
+  "svcValidTxConfirmBody": "Your transaction is ready to send.\nAre you sure you want to proceed?\n\nTo: {toAddress}\n\nAmount: {amount} VFX",
   "@svcValidTxConfirmBody": {
     "placeholders": {
       "toAddress": {
@@ -10697,6 +10697,10 @@
   "btcMultiWdOfferConfirm": "Withdraw from Several Vaults",
   "@btcMultiWdOfferConfirm": {
     "description": "Per-vault withdraw form: button that opens the multi-vault withdrawal with the amount filled in."
+  },
+  "webSigningAnswerMismatch": "This was not signed, because the server's answer doesn't match what you asked for. Please try again. If it keeps happening, contact support.",
+  "@webSigningAnswerMismatch": {
+    "description": "Web: the hash or data the server returned for signing is not the one for the requested action, so the wallet refused to sign."
   },
   "btcMultiWdPreparedMismatch": "The withdrawal the network prepared does not match what you confirmed (vaults, amounts or address). Nothing was signed or sent.",
   "@btcMultiWdPreparedMismatch": {

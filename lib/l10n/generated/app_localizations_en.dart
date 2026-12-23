@@ -890,7 +890,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get btcUseWizard => 'Use Wizard';
 
   @override
-  String get btcValidTxTitle => 'Valid Transaction';
+  String get btcValidTxTitle => 'Confirm Transaction';
 
   @override
   String get btcVbtcHint => 'vBTC';
@@ -1612,7 +1612,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bw2TxVerifiedFeeBody(String fee) {
-    return 'Transaction verified. There will be a fee of $fee VFX. Would you like to proceed?';
+    return 'Your transaction is ready to send. There will be a fee of $fee VFX. Would you like to proceed?';
   }
 
   @override
@@ -6059,7 +6059,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String r3eBtcDomainValidBody(String domain, String amount, String fee, String total) {
-    return 'The BTC Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: $domain\nAmount: $amount VFX\nFee: $fee VFX\nTotal: $total VFX';
+    return 'The BTC Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: $domain\nAmount: $amount VFX\nFee: $fee VFX\nTotal: $total VFX';
   }
 
   @override
@@ -6395,7 +6395,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String r3eVfxDomainValidBody(String domain, String amount, String fee, String total) {
-    return 'The VFX Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: $domain\nAmount: $amount VFX\nFee: $fee VFX\nTotal: $total VFX';
+    return 'The VFX Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: $domain\nAmount: $amount VFX\nFee: $fee VFX\nTotal: $total VFX';
   }
 
   @override
@@ -6683,7 +6683,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String r3gAdnrCreateConfirmBody(String currency, String domain, String amount, String fee, String total) {
-    return 'The $currency Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: $domain\nAmount: $amount VFX\nFee: $fee VFX\nTotal: $total VFX';
+    return 'The $currency Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: $domain\nAmount: $amount VFX\nFee: $fee VFX\nTotal: $total VFX';
   }
 
   @override
@@ -8906,7 +8906,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String svcValidTxConfirmBody(String toAddress, String amount) {
-    return 'This transaction is valid and is ready to send.\nAre you sure you want to proceed?\n\nTo: $toAddress\n\nAmount: $amount VFX';
+    return 'Your transaction is ready to send.\nAre you sure you want to proceed?\n\nTo: $toAddress\n\nAmount: $amount VFX';
   }
 
   @override
@@ -11408,6 +11408,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get btcMultiWdOfferConfirm => 'Withdraw from Several Vaults';
+
+  @override
+  String get webSigningAnswerMismatch => 'This was not signed, because the server\'s answer doesn\'t match what you asked for. Please try again. If it keeps happening, contact support.';
 
   @override
   String get btcMultiWdPreparedMismatch => 'The withdrawal the network prepared does not match what you confirmed (vaults, amounts or address). Nothing was signed or sent.';

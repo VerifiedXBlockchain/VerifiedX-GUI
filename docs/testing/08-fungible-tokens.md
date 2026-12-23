@@ -1,6 +1,6 @@
 # 08 · Fungible tokens
 
-This area covers fungible tokens on the web wallet and the macOS desktop GUI: the Fungible Tokens list, the create form (name, ticker, description, fixed or mintable supply, decimal places, burnable and voting options, icon), the pre-mint of an initial issuance, the owner's management view (details, Mint Tokens, Pause/Resume TXs, Ban Address, List Bans, Prove Ownership, Change Ownership, Voting), holder actions (Transfer, Burn, Voting), token voting topics (create, vote yes, vote no, minimum balance, vote history), the All My Tokens screen, and how token balances are displayed. The desktop reaches the owner view by tapping a token row on the Fungible Tokens list and sends every action through the Core CLI with no extra confirmation; the web opens a token detail page (`token/detail/:scId` under the `fungible-token` tab) and signs every action in the browser after a "Valid Transaction" confirmation. Code: `lib/features/token`, plus `lib/features/home/screens/all_tokens_screen.dart` and `lib/features/voting/providers/pending_votes_provider.dart` (the only part of `lib/features/voting` that token topics use).
+This area covers fungible tokens on the web wallet and the macOS desktop GUI: the Fungible Tokens list, the create form (name, ticker, description, fixed or mintable supply, decimal places, burnable and voting options, icon), the pre-mint of an initial issuance, the owner's management view (details, Mint Tokens, Pause/Resume TXs, Ban Address, List Bans, Prove Ownership, Change Ownership, Voting), holder actions (Transfer, Burn, Voting), token voting topics (create, vote yes, vote no, minimum balance, vote history), the All My Tokens screen, and how token balances are displayed. The desktop reaches the owner view by tapping a token row on the Fungible Tokens list and sends every action through the Core CLI with no extra confirmation; the web opens a token detail page (`token/detail/:scId` under the `fungible-token` tab) and signs every action in the browser after a "Confirm Transaction" confirmation. Code: `lib/features/token`, plus `lib/features/home/screens/all_tokens_screen.dart` and `lib/features/voting/providers/pending_votes_provider.dart` (the only part of `lib/features/voting` that token topics use).
 
 ## Area preconditions
 
@@ -9,7 +9,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 - Names, per platform so both can share a run id (`<RUN_ID>`, and `<RUN_ALNUM>` for the run id with non-alphanumerics removed, uppercased by the ticker field): token T1 is named `QA Token <RUN_ID> W1` with ticker `<RUN_ALNUM>W1` on web and `QA Token <RUN_ID> M1` / `<RUN_ALNUM>M1` on macOS; token T2 is `QA Fixed <RUN_ID> W2` / `<RUN_ALNUM>W2` and `QA Fixed <RUN_ID> M2` / `<RUN_ALNUM>M2`. Tickers stay under the 20-character limit. Record each token's Smart Contract UID in the run notes as `<T1_SCID>` and `<T2_SCID>`.
 - Token icon: the form requires an uploaded icon image. Use the repo file `assets/images/icon.png`. Web: when the browser file chooser opens, attach it with Claude in Chrome's file-upload tool. macOS: `Upload Token Icon` opens the native macOS open panel, which `tool/drive.dart` cannot drive; pick the file by hand (see the Open question in TC-TOKEN-009).
 - Chain waits: token deploys take up to 5 minutes to appear (compile, mint, block); other token transactions up to 3 minutes. The desktop management screen reloads every 10 seconds and the web detail page every 10 seconds; topic detail pages every 20 seconds.
-- Web hooks: open the list with `button "Fungible Tokens"` in the side nav (or `fltA11y.tap("Fungible Tokens")`). Rows are buttons whose text starts with `[<TICKER>]`. Prompt fields are `textbox "Amount"` or `textbox "Address"`; the web "Valid Transaction" confirmation reads "Transaction verified. There will be a fee of <fee> VFX. Would you like to proceed?" with `Cancel` and `Yes`, and a successful send shows the green toast "Transaction broadcasted!".
+- Web hooks: open the list with `button "Fungible Tokens"` in the side nav (or `fltA11y.tap("Fungible Tokens")`). Rows are buttons whose text starts with `[<TICKER>]`. Prompt fields are `textbox "Amount"` or `textbox "Address"`; the web "Confirm Transaction" confirmation reads "Your transaction is ready to send. There will be a fee of <fee> VFX. Would you like to proceed?" with `Cancel` and `Yes`, and a successful send shows the green toast "Transaction broadcasted!".
 - macOS hooks: the side nav key is `nav:fungible_tokens`. Only Create (`token:create`), the name and ticker fields (`token:name`, `token:ticker`), Transfer (`token:transfer`) and Mint Tokens (`token:mint`) have keys; other buttons are tapped by text. Every token row repeats the same Transfer, Burn and Voting buttons, so `drive.dart` fails with "Too many elements" when more than one row is on screen; keep the rows the case needs (the cases say which accounts hold what) and prefer the management screen's `Token Accounts` rows, which list one token only.
 
 ## Fungible Tokens list
@@ -255,7 +255,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 **Steps**
 1. Click `Mint Tokens`. Web: `button "Mint Tokens"`. macOS: `tap-key token:mint`.
 2. In `Amount to Mint`, enter `250` in `Amount` and click `Submit`.
-3. Web: click `Yes` in `Valid Transaction`.
+3. Web: click `Yes` in `Confirm Transaction`.
 4. Wait up to 3 minutes.
 
 **Expected**
@@ -292,7 +292,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 **Preconditions:** A holds 1250 T1. macOS: only A holds T1 in this wallet (B not imported yet, or imported with no T1).
 
 **Steps**
-1. Web: on T1's detail page, in `Token Balances` on A's row click `button "Transfer"`; in `Transfer to` type `TEST_VFX_B_ADDRESS` into `textbox "Address"` and click `Submit`; in `Amount to Transfer` type `100` into `textbox "Amount"` and click `Submit`; click `Yes` in `Valid Transaction`.
+1. Web: on T1's detail page, in `Token Balances` on A's row click `button "Transfer"`; in `Transfer to` type `TEST_VFX_B_ADDRESS` into `textbox "Address"` and click `Submit`; in `Amount to Transfer` type `100` into `textbox "Amount"` and click `Submit`; click `Yes` in `Confirm Transaction`.
 2. macOS: on the Fungible Tokens list (or T1's `Token Accounts` row) `tap-key token:transfer`; in `Amount to Transfer` type `100` and `tap-text Submit`; in `To Address` type `TEST_VFX_B_ADDRESS` and `tap-text Submit`.
 3. Wait up to 3 minutes for the transfer to confirm.
 
@@ -379,7 +379,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 
 **Steps**
 1. Click `Pause TXs`. Web: `button "Pause TXs"`. macOS: `tap-text "Pause TXs"`.
-2. Confirm. Web: `Yes` in `Pause Transactions`, then `Yes` in `Valid Transaction`. macOS: `tap-text Pause` in `Pause Token Transactions`.
+2. Confirm. Web: `Yes` in `Pause Transactions`, then `Yes` in `Confirm Transaction`. macOS: `tap-text Pause` in `Pause Token Transactions`.
 3. Click the button again while it reads `Pending Pause`. Web: `button "Pending Pause"`. macOS: `tap-text "Pending Pause"`.
 4. Wait up to 3 minutes for the button to read `Resume TXs`.
 5. Try to transfer 1 T1 to `TEST_VFX_B_ADDRESS` as in TC-TOKEN-016.
@@ -443,7 +443,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 **Steps**
 1. Open the topic form as in TC-TOKEN-023. On macOS this pushes `tokens/create-topic/<T1_SCID>/<A address>`; on web `token/detail/new-topic/<T1_SCID>/<A address>`.
 2. `Topic Name`: `QA topic <RUN_ID>`. `Voting Ends`: `30 Days`. `Topic Description`: `Release test topic`. `Minimum Token Requirement`: `50`.
-3. Click `Create Topic`, then `Create`. Web: then `Yes` in `Valid Transaction`.
+3. Click `Create Topic`, then `Create`. Web: then `Yes` in `Confirm Transaction`.
 4. Wait up to 3 minutes, then reopen the topic list (web `Voting`; macOS `Voting` → `View Topics`).
 
 **Expected**
@@ -460,7 +460,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 **Steps**
 1. Open the topic from the topic list (tap `QA topic <RUN_ID>`).
 2. Read the page.
-3. Click `Vote Yes`, then `Vote YES` in the confirmation. Web: then `Yes` in `Valid Transaction`.
+3. Click `Vote Yes`, then `Vote YES` in the confirmation. Web: then `Yes` in `Confirm Transaction`.
 4. Wait up to 3 minutes; the page polls every 20 s.
 
 **Expected**
@@ -529,7 +529,7 @@ This area covers fungible tokens on the web wallet and the macOS desktop GUI: th
 
 **Steps**
 1. Click `Ban Address` (web `button "Ban Address"`; macOS `tap-text "Ban Address"`).
-2. Submit `notanaddress`, then `TEST_VFX_B_ADDRESS`. Web: then `Yes` in `Valid Transaction`.
+2. Submit `notanaddress`, then `TEST_VFX_B_ADDRESS`. Web: then `Yes` in `Confirm Transaction`.
 3. Wait up to 3 minutes, then click the bans button.
 
 **Expected**
