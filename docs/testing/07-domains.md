@@ -1,6 +1,6 @@
 # 07 · Domains (ADNR)
 
-This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domains (`.btc`, an alias for a BTC address that a VFX account controls) on the web wallet and the macOS desktop GUI: the Domains screen, creating a domain with its cost, balance and name checks, the pending states shown until the chain confirms, transferring and deleting a domain, where a confirmed domain is shown (account labels, the web Addresses panel, the Receive screen, request links), and sending VFX to a domain from the Send form. On the web every domain operation is built and signed in the browser and shown in a "Valid Transaction" confirmation before it is sent; on the desktop the Core CLI builds and broadcasts it with no extra confirmation. Code: `lib/features/adnr`, `lib/features/btc/components/btc_adnr_card.dart`, `lib/features/btc/providers/btc_adnr_*_form_provider.dart`, `lib/features/btc_web/components/web_btc_adnr_content.dart`.
+This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domains (`.btc`, an alias for a BTC address that a VFX account controls) on the web wallet and the macOS desktop GUI: the Domains screen, creating a domain with its cost, balance and name checks, the pending states shown until the chain confirms, transferring and deleting a domain, where a confirmed domain is shown (account labels, the web Addresses panel, the Receive screen, request links), and sending VFX to a domain from the Send form. On the web every domain operation is built and signed in the browser and shown in a "Confirm Transaction" confirmation before it is sent; on the desktop the Core CLI builds and broadcasts it with no extra confirmation. Code: `lib/features/adnr`, `lib/features/btc/components/btc_adnr_card.dart`, `lib/features/btc/providers/btc_adnr_*_form_provider.dart`, `lib/features/btc_web/components/web_btc_adnr_content.dart`.
 
 ## Area preconditions
 
@@ -74,11 +74,11 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 **Steps**
 1. Open the create dialog as in TC-ADNR-002.
 2. Type a 66-character name: `a` repeated 66 times. Submit (web `button "Create"`, macOS `tap-key adnr:create_submit`).
-3. Clear the field and type a 65-character name (`a` repeated 65 times). Web only: submit and, when the `Valid Transaction` confirmation appears, click `button "Cancel"`. macOS: do not submit (the desktop sends immediately); cancel the dialog instead.
+3. Clear the field and type a 65-character name (`a` repeated 65 times). Web only: submit and, when the `Confirm Transaction` confirmation appears, click `button "Cancel"`. macOS: do not submit (the desktop sends immediately); cancel the dialog instead.
 
 **Expected**
 - 66 characters: a red toast "Maximum characters for domain is 65" and the dialog stays open; nothing is sent.
-- 65 characters (web): the length check passes and the flow continues to the availability check and the `Valid Transaction` confirmation; cancelling there closes the dialog and nothing is sent.
+- 65 characters (web): the length check passes and the flow continues to the availability check and the `Confirm Transaction` confirmation; cancelling there closes the dialog and nothing is sent.
 
 **Cleanup:** none.
 
@@ -91,10 +91,10 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 
 **Steps**
 1. Open the create dialog, type `<D1>` into `textbox "Domain Name"`, click `button "Create"`.
-2. When `Valid Transaction` appears, click `button "Cancel"`.
+2. When `Confirm Transaction` appears, click `button "Cancel"`.
 
 **Expected**
-- The confirmation reads "The VFX Domain transaction is valid.", "Are you sure you want to proceed?", then `Domain: <D1>.vfx`, `Amount: 5.0 VFX`, `Fee: <fee> VFX` and `Total: <5.0 + fee> VFX`, with `Cancel` and `Send`.
+- The confirmation reads "The VFX Domain transaction is ready to send.", "Are you sure you want to proceed?", then `Domain: <D1>.vfx`, `Amount: 5.0 VFX`, `Fee: <fee> VFX` and `Total: <5.0 + fee> VFX`, with `Cancel` and `Send`.
 - Cancel closes both the confirmation and the create dialog; no toast; the card still shows `Create Domain` and no pending badge; A's balance is unchanged.
 
 **Cleanup:** none.
@@ -107,7 +107,7 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 **Steps**
 1. Open Domains and the create dialog as in TC-ADNR-002.
 2. Enter `<D1>`. Web: `await fltA11y.type("Domain Name", "<D1>")`. macOS: `tap-key adnr:domain_name`, `type <D1>`.
-3. Submit. Web: click `button "Create"`, check the `Valid Transaction` body, click `button "Send"`. macOS: `tap-key adnr:create_submit`.
+3. Submit. Web: click `button "Create"`, check the `Confirm Transaction` body, click `button "Send"`. macOS: `tap-key adnr:create_submit`.
 4. Navigate to Dashboard and back to Domains.
 5. Wait up to 3 minutes for the domain to confirm. Web: re-read the page every 20 s until the `VFX Domain` card shows the domain name. macOS: `wait-for-text Transfer --timeout 180`.
 
@@ -162,7 +162,7 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 2. Enter `<D1>` (the name confirmed in TC-ADNR-006) and submit.
 
 **Expected**
-- Web: a red toast "This VFX Domain already exists"; the dialog stays open; no `Valid Transaction` confirmation; B's balance unchanged.
+- Web: a red toast "This VFX Domain already exists"; the dialog stays open; no `Confirm Transaction` confirmation; B's balance unchanged.
 - macOS: a red toast with the CLI's error message; the dialog stays open; no `Creation Pending` badge; C's balance is unchanged.
 
 **Open question:** the macOS message comes from the CLI (`/txapi/TXV1/CreateAdnr`) and the GUI shows `result.message` verbatim; the exact text is not in this repo. Record what it says on the first run and pin it here.
@@ -214,12 +214,12 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 1. Open Send. Web: `button "Send"`. macOS: `tap-key nav:send`.
 2. Enter the domain as the recipient: `<D1>.vfx`. Web: `await fltA11y.type("Recipient's Account Address", "<D1>.vfx")`. macOS: `tap-key send:address`, `type <D1>.vfx`.
 3. Enter amount `1`. Web: the amount textbox. macOS: `tap-key send:amount`, `type 1`.
-4. Submit. Web: `button "Send"`, then `Send` in `Please Confirm`, then `Send` in `Valid Transaction`. macOS: `tap-key send:submit`, then `tap-text Send` in `Please Confirm`.
+4. Submit. Web: `button "Send"`, then `Send` in `Please Confirm`, then `Send` in `Confirm Transaction`. macOS: `tap-key send:submit`, then `tap-text Send` in `Please Confirm`.
 5. Wait up to 3 minutes for the transaction to confirm.
 
 **Expected**
 - The recipient field accepts `<D1>.vfx` with no validation error.
-- (9.0) `Please Confirm` shows "Sending:" 1 VFX, "To:" `<D1>.vfx (<A's address>)`, "From:" B's address: the wallet resolved the name first (desktop GUI PR #44, web PR #48). Web `Valid Transaction` reads "This transaction is valid and is ready to send." with `To: <D1>.vfx (<A's address>)` and `Amount: 1.0 VFX` plus the fee lines.
+- (9.0) `Please Confirm` shows "Sending:" 1 VFX, "To:" `<D1>.vfx (<A's address>)`, "From:" B's address: the wallet resolved the name first (desktop GUI PR #44, web PR #48). Web `Confirm Transaction` reads "Your transaction is ready to send." with `To: <D1>.vfx (<A's address>)` and `Amount: 1.0 VFX` plus the fee lines.
 - After confirmation A's balance is 1 VFX higher and the transaction's recipient on the explorer is A's `x…` address, not the name (Core refuses name-string recipients from testnet block 1,172,000).
 
 **Cleanup:** none.
@@ -264,11 +264,11 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 **Steps**
 1. Open Domains, click Transfer as in TC-ADNR-014.
 2. Enter `TEST_VFX_B_ADDRESS` in the address field and submit.
-3. Web: read the `Valid Transaction` dialog and click `button "Send"`.
+3. Web: read the `Confirm Transaction` dialog and click `button "Send"`.
 4. Wait up to 3 minutes for the transfer to confirm.
 
 **Expected**
-- Web: `Valid Transaction` reads "The VFX Domain transaction is valid." with the domain, amount, fee and total; after Send, a green toast "VFX Domain Transaction has been broadcasted. See log for hash." and the section shows the badge `VFX Domain Transfer Pending`.
+- Web: `Confirm Transaction` reads "The VFX Domain transaction is ready to send." with the domain, amount, fee and total; after Send, a green toast "VFX Domain Transaction has been broadcasted. See log for hash." and the section shows the badge `VFX Domain Transfer Pending`.
 - macOS: a green toast "VFX domain transfer transaction has been broadcasted. Check logs for tx hash", the log panel has "VFX domain transfer transaction broadcasted. Tx Hash: <hash>", and A's card shows the badge `Transfer Pending`.
 - After confirmation A no longer has a domain (web: the create card is back; macOS: A's card shows `No Domain` and `Create Domain`), and B has `<D1>` (check by logging in as B on web, or B's card on macOS if B is in the wallet). A notification titled "Domain Name Transferred" with "VFX Domain transfer for <D1>" appears.
 - A's balance drops by 5.0 VFX plus the fee.
@@ -288,7 +288,7 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 1. Open Domains. Web: under `VFX Domain` click `button "Delete"`. macOS: `tap-text VFX`, `tap-key adnr:delete`.
 2. In `Delete VFX Domain?`, click `Cancel`.
 3. Click Delete again and confirm with `Delete`.
-4. Web: in `Valid Transaction`, click `button "Send"`.
+4. Web: in `Confirm Transaction`, click `button "Send"`.
 5. Wait up to 3 minutes for the delete to confirm.
 
 **Expected**
@@ -368,11 +368,11 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 
 **Steps**
 1. Open Domains on the `BTC` tab and click `Create Domain` (web `button "Create Domain"` under `BTC Domain`; macOS `tap-text "Create Domain"`).
-2. Web: type `<B1>` into `textbox "Domain Name"`, click `button "Create"`, read `Valid Transaction`, click `button "Send"`. macOS: type `<B1>` into `Domain Name`, check `Selected Address:` shows A's address (change it from the dropdown if not), `tap-text "Create BTC Domain"`.
+2. Web: type `<B1>` into `textbox "Domain Name"`, click `button "Create"`, read `Confirm Transaction`, click `button "Send"`. macOS: type `<B1>` into `Domain Name`, check `Selected Address:` shows A's address (change it from the dropdown if not), `tap-text "Create BTC Domain"`.
 3. Wait up to 3 minutes for the domain to confirm.
 
 **Expected**
-- Web: `Valid Transaction` reads "The BTC Domain transaction is valid." with `Domain: <B1>.btc`, `Amount: 5.0 VFX`, the fee and total. After Send, a green toast "BTC Domain Transaction has been broadcasted. See log for hash." and the badge `BTC Domain Pending`.
+- Web: `Confirm Transaction` reads "The BTC Domain transaction is ready to send." with `Domain: <B1>.btc`, `Amount: 5.0 VFX`, the fee and total. After Send, a green toast "BTC Domain Transaction has been broadcasted. See log for hash." and the badge `BTC Domain Pending`.
 - macOS: a green toast "Transaction Broadcasted!", the sheet closes, the BTC card shows the badge `Creation Pending`, and the log has "BTC Domain Create TX Sent: <hash>".
 - After confirmation: web shows a card with the domain as heading, the BTC address and `Transfer` / `Delete`; macOS shows the orange badge `@<domain>` and "Controlled by: <A address>" with `Transfer` and `Delete`. A notification "BTC Domain Name Created" with "BTC Domain created for <B1>.btc" appears. A's VFX balance drops by 5.0 plus the fee.
 
@@ -400,7 +400,7 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 
 **Steps**
 1. Open Domains on the `BTC` tab and click `Transfer` on the `<B1>` card.
-2. Web: in `Transfer BTC Domain` ("There is a cost of 5.0 VFX to transfer a BTC Domain.") type `<BTC_ADDR_2>` into `textbox "BTC Address"`, `button "Submit"`; in `VFX Owner` ("What VFX address will manage this BTC domain?") type `TEST_VFX_A_ADDRESS` into `textbox "VFX Address,"`, `button "Submit"`; read `Valid Transaction`, `button "Send"`.
+2. Web: in `Transfer BTC Domain` ("There is a cost of 5.0 VFX to transfer a BTC Domain.") type `<BTC_ADDR_2>` into `textbox "BTC Address"`, `button "Submit"`; in `VFX Owner` ("What VFX address will manage this BTC domain?") type `TEST_VFX_A_ADDRESS` into `textbox "VFX Address,"`, `button "Submit"`; read `Confirm Transaction`, `button "Send"`.
 3. macOS: in the sheet ("Transfer Domain from <TEST_BTC_ADDRESS>") first tap `Transfer BTC Domain` with both fields empty, then fill `To BTC Address` with `<BTC_ADDR_2>` and `To VFX Address` with `TEST_VFX_A_ADDRESS` and tap `Transfer BTC Domain`.
 4. Wait up to 3 minutes for the transfer to confirm.
 
@@ -409,7 +409,7 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 - Web: a green toast "BTC Domain Transaction has been broadcasted. See log for hash." and the badge `BTC Domain Transfer Pending`. macOS: a green toast "Transaction Broadcasted!" and the badge `Transfer Pending`.
 - After confirmation the `TEST_BTC_ADDRESS` card is back to the no-domain state and (macOS) the `<BTC_ADDR_2>` card shows `@<domain>`. A notification "BTC Domain Name Transferred" appears.
 
-**Open question:** the web `Valid Transaction` body shows the domain as `<B1>.vfx` and the amount from `ADNR_COST` (`web_btc_adnr_content.dart`); confirm whether `.btc` is intended. On macOS `BtcService.transferAdnr` ignores the CLI response and the sheet always reports success, so a refused transfer still shows "Transaction Broadcasted!" and `Transfer Pending`; confirm on chain rather than trusting the toast.
+**Open question:** the web `Confirm Transaction` body shows the domain as `<B1>.vfx` and the amount from `ADNR_COST` (`web_btc_adnr_content.dart`); confirm whether `.btc` is intended. On macOS `BtcService.transferAdnr` ignores the CLI response and the sheet always reports success, so a refused transfer still shows "Transaction Broadcasted!" and `Transfer Pending`; confirm on chain rather than trusting the toast.
 
 **Cleanup:** macOS: delete the domain from the `<BTC_ADDR_2>` card with TC-ADNR-023's steps if it is not needed later.
 
@@ -421,7 +421,7 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 **Steps**
 1. On the `BTC` tab click `Delete` on the `<B2>` card (web `button "Delete"`; macOS `tap-text Delete`).
 2. Cancel the first confirmation, then click Delete again and confirm with `Delete`.
-3. Web: read `Valid Transaction` and click `button "Send"`.
+3. Web: read `Confirm Transaction` and click `button "Send"`.
 4. Wait up to 3 minutes for the delete to confirm.
 
 **Expected**
@@ -429,6 +429,6 @@ This area covers VFX domains (`.vfx`, an alias for a VFX address) and BTC domain
 - Web: a green toast "BTC Domain Transaction has been broadcasted. See log for hash." and the badge `BTC Domain Delete Pending`. macOS: a green toast "TX broadcasted!" and the badge `Delete Pending`.
 - After confirmation the card is back to `Create Domain`; a notification "BTC Domain Name Deleted" appears.
 
-**Open question:** the web `Valid Transaction` for this delete uses the VFX wording ("The VFX Domain transaction is valid.", `r3eVfxDomainValidBody`). The macOS BTC delete has no balance, sync or password check and ignores the CLI response, so it always reports success. Confirm both are intended.
+**Open question:** the web `Confirm Transaction` for this delete uses the VFX wording ("The VFX Domain transaction is ready to send.", `r3eVfxDomainValidBody`). The macOS BTC delete has no balance, sync or password check and ignores the CLI response, so it always reports success. Confirm both are intended.
 
 **Cleanup:** none.

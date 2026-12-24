@@ -69,7 +69,7 @@ class WebFundRaAccountButton extends BaseComponent {
           return;
         }
 
-        final tx = await RawService().sendTransaction(transactionData: txData, execute: true, widgetRef: ref);
+        final tx = await RawService().sendTransaction(transactionData: txData, widgetRef: ref);
         if (tx != null) {
           if (tx['Result'] == "Success") {
             Toast.message(l10n.r3fFundSentToast(
@@ -86,7 +86,7 @@ class WebFundRaAccountButton extends BaseComponent {
           }
         }
 
-        Toast.error();
+        Toast.error(tx?['Message']);
         ref.read(globalLoadingProvider.notifier).complete();
       },
     );

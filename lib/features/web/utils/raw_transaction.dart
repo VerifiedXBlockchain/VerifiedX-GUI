@@ -15,6 +15,7 @@ import 'package:pointycastle/macs/hmac.dart';
 import 'package:pointycastle/signers/ecdsa_signer.dart';
 import 'package:rbx_wallet/features/keygen/models/keypair.dart';
 import 'package:rbx_wallet/features/raw/raw_service.dart';
+import 'package:rbx_wallet/features/web/utils/transaction_hash.dart';
 
 class RawTxValue {
   final String hash;
@@ -32,15 +33,15 @@ class RawTxValue {
   });
 }
 
-/// Outcome of [RawTransaction.generate]: the signed transaction when the node
-/// accepted it at verification, otherwise the node's refusal reason when it
-/// gave one. [refusalMessage] is null when the failure happened before the
-/// node was asked (timestamp, nonce, fee, hash or signing).
+/// Outcome of [RawTransaction.generate]: the signed transaction, which has not
+/// left the page yet, or why the page refused to sign it. [refusalMessage] is
+/// null when a step failed without a reason to show (timestamp, nonce, fee,
+/// hash or signing).
 class RawTransactionResult {
   final Map<String, dynamic>? txData;
   final String? refusalMessage;
 
-  const RawTransactionResult.verified(Map<String, dynamic> this.txData) : refusalMessage = null;
+  const RawTransactionResult.signed(Map<String, dynamic> this.txData) : refusalMessage = null;
 
   const RawTransactionResult.failed([this.refusalMessage]) : txData = null;
 }
@@ -56,7 +57,10 @@ class RawTransaction {
   }) async {
     final unlockTimestamp = unlockHours != null ? (DateTime.now().add(Duration(hours: unlockHours)).millisecondsSinceEpoch / 1000).round() : null;
 
+    final rawTxService = RawService();
+
     final rawTx = await _getTransactionForSignature(
+      rawTxService,
       fromAddress: keypair.address,
       toAddress: toAddress,
       amount: amount,
@@ -66,7 +70,7 @@ class RawTransaction {
     );
 
     if (rawTx == null) {
-      return const RawTransactionResult.failed();
+      return RawTransactionResult.failed(rawTxService.hashError);
     }
 
     final hash = rawTx.hash;
@@ -80,8 +84,6 @@ class RawTransaction {
     if (signature == null) {
       return const RawTransactionResult.failed();
     }
-
-    final rawTxService = RawService();
 
     final signatureIsValid = await rawTxService.validateSignature(
       hash,
@@ -108,23 +110,7 @@ class RawTransaction {
       unlockTimestamp: unlockTimestamp,
     );
 
-    final verifyTransactionData = await rawTxService.sendTransaction(
-      transactionData: txData,
-      execute: false,
-    );
-
-    if (verifyTransactionData == null) {
-      print("Transaction not valid");
-      return const RawTransactionResult.failed();
-    }
-
-    if (verifyTransactionData['Result'] == "Fail") {
-      final message = verifyTransactionData['Message'];
-      print("Transaction Not Verified: $message");
-      return RawTransactionResult.failed(message is String && message.trim().isNotEmpty ? message : null);
-    }
-
-    return RawTransactionResult.verified(txData);
+    return RawTransactionResult.signed(txData);
   }
 
   /// The fee the node quotes for this transaction, without hashing or
@@ -169,7 +155,8 @@ class RawTransaction {
     );
   }
 
-  static Future<RawTxValue?> _getTransactionForSignature({
+  static Future<RawTxValue?> _getTransactionForSignature(
+    RawService rawTxService, {
     required String fromAddress,
     required String toAddress,
     required double amount,
@@ -177,8 +164,6 @@ class RawTransaction {
     dynamic data,
     int? unlockTimestamp,
   }) async {
-    final rawTxService = RawService();
-
     final timestamp = await rawTxService.getTimestamp();
 
     if (timestamp == null) {
@@ -239,11 +224,19 @@ class RawTransaction {
     );
   }
 
+  /// Signs [message]. A transaction is signed by its hash, so a text in the
+  /// form of one is signed only when the page worked it out itself (see
+  /// [TransactionHash.matches]). Null when it is refused.
   static Future<String?> getSignature({
     required String message,
     required String privateKey,
     required String publicKey,
   }) async {
+    if (TransactionHash.looksLikeHash(message) && !TransactionHash.isKnown(message)) {
+      print("Refused to sign a transaction hash that was not worked out here");
+      return null;
+    }
+
     final hashMessage = sha256.convert(utf8.encode(message));
     print("HASH MESSAGE $hashMessage");
     final hashMessageString = hashMessage.toString();

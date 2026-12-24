@@ -16,6 +16,7 @@ import '../../global_loader/global_loading_provider.dart';
 import '../../smart_contracts/services/smart_contract_service.dart';
 import '../../wallet/models/wallet.dart';
 import '../../wallet/providers/wallet_list_provider.dart';
+import '../../web/utils/contract_data_check.dart';
 import '../../web/utils/raw_transaction.dart';
 import '../models/nft.dart';
 import '../services/nft_service.dart';
@@ -248,6 +249,10 @@ class NftDetailProvider extends StateNotifier<Nft?> {
 
     final nftTransferData = await txService.nftTransferData(id, toAddress, locator);
     print("NFT Transfer data: $nftTransferData");
+    if (!contractDataMatches(nftTransferData, function: 'Transfer()', scId: id, expected: {'ToAddress': toAddress})) {
+      Toast.error(contractDataError(nftTransferData));
+      return false;
+    }
 
     final unlockTimestamp = unlockHours != null ? (DateTime.now().add(Duration(hours: unlockHours)).millisecondsSinceEpoch / 1000).round() : null;
 
@@ -283,7 +288,7 @@ class NftDetailProvider extends StateNotifier<Nft?> {
     final hash = await txService.getHash(txData);
 
     if (hash == null) {
-      Toast.error(globalL10n.svcFailedParseHash);
+      Toast.error(txService.hashError ?? globalL10n.svcFailedParseHash);
       return null;
     }
 
@@ -318,19 +323,8 @@ class NftDetailProvider extends StateNotifier<Nft?> {
       unlockTimestamp: unlockTimestamp,
     );
 
-    final verifyTransactionData = await txService.sendTransaction(
-      transactionData: txData,
-      execute: false,
-    );
-
-    if (verifyTransactionData == null) {
-      Toast.error(globalL10n.svcTransactionNotValid);
-      return false;
-    }
-
     final tx = await RawService().sendTransaction(
       transactionData: txData,
-      execute: true,
       ref: ref,
     );
 
@@ -340,7 +334,7 @@ class NftDetailProvider extends StateNotifier<Nft?> {
       }
     }
 
-    Toast.error();
+    Toast.error(tx?['Message']);
     return false;
   }
 
@@ -415,6 +409,15 @@ class NftDetailProvider extends StateNotifier<Nft?> {
       }
 
       final evolveData = await txService.nftEvolveData(id, toAddress, stage);
+      if (!contractDataMatches(
+        evolveData,
+        function: 'ChangeEvolveStateSpecific()',
+        scId: id,
+        expected: {'ToAddress': toAddress, 'NewEvoState': stage},
+      )) {
+        Toast.error(contractDataError(evolveData));
+        return false;
+      }
 
       var txData = RawTransaction.buildTransaction(
         amount: 0.0,
@@ -446,7 +449,7 @@ class NftDetailProvider extends StateNotifier<Nft?> {
       final hash = (await txService.getHash(txData));
 
       if (hash == null) {
-        Toast.error(globalL10n.svcFailedParseHash);
+        Toast.error(txService.hashError ?? globalL10n.svcFailedParseHash);
         return false;
       }
 
@@ -480,19 +483,8 @@ class NftDetailProvider extends StateNotifier<Nft?> {
         signature: signature,
       );
 
-      final verifyTransactionData = (await txService.sendTransaction(
-        transactionData: txData,
-        execute: false,
-      ));
-
-      if (verifyTransactionData == null) {
-        Toast.error(globalL10n.svcTransactionNotValid);
-        return false;
-      }
-
       final tx = await RawService().sendTransaction(
         transactionData: txData,
-        execute: true,
         ref: ref,
       );
 
@@ -502,7 +494,7 @@ class NftDetailProvider extends StateNotifier<Nft?> {
         }
       }
 
-      Toast.error();
+      Toast.error(tx?['Message']);
       return false;
     } else {
       final success = await SmartContractService().evolve(id, toAddress, stage);
@@ -543,6 +535,11 @@ class NftDetailProvider extends StateNotifier<Nft?> {
 
     final nftBurnDataRaw = await RawService().nftBurnData(id, keypair.address);
 
+    if (!contractDataMatches(nftBurnDataRaw, function: 'Burn()', scId: id, expected: {'FromAddress': keypair.address})) {
+      Toast.error(contractDataError(nftBurnDataRaw));
+      return false;
+    }
+
     final nftBurnData = jsonDecode(nftBurnDataRaw);
 
     var txData = RawTransaction.buildTransaction(
@@ -576,7 +573,7 @@ class NftDetailProvider extends StateNotifier<Nft?> {
     final hash = (await txService.getHash(txData));
 
     if (hash == null) {
-      Toast.error(globalL10n.svcFailedParseHash);
+      Toast.error(txService.hashError ?? globalL10n.svcFailedParseHash);
       return false;
     }
 
@@ -610,19 +607,8 @@ class NftDetailProvider extends StateNotifier<Nft?> {
       signature: signature,
     );
 
-    final verifyTransactionData = (await txService.sendTransaction(
-      transactionData: txData,
-      execute: false,
-    ));
-
-    if (verifyTransactionData == null) {
-      Toast.error(globalL10n.svcTransactionNotValid);
-      return false;
-    }
-
     final tx = await RawService().sendTransaction(
       transactionData: txData,
-      execute: true,
       ref: ref,
     );
 
@@ -634,7 +620,7 @@ class NftDetailProvider extends StateNotifier<Nft?> {
       }
     }
 
-    Toast.error();
+    Toast.error(tx?['Message']);
 
     return false;
   }

@@ -294,7 +294,6 @@ class _VfxDomain extends BaseComponent {
 
                               final tx = await RawService().sendTransaction(
                                 transactionData: txData,
-                                execute: true,
                                 widgetRef: ref,
                               );
 
@@ -308,7 +307,7 @@ class _VfxDomain extends BaseComponent {
                                 return;
                               }
 
-                              Toast.error();
+                              Toast.error(tx?['Message']);
                             });
                       },
                     ),
@@ -373,7 +372,7 @@ class _VfxDomain extends BaseComponent {
 
                           ref.read(globalLoadingProvider.notifier).start();
 
-                          final tx = await RawService().sendTransaction(transactionData: txData, execute: true, widgetRef: ref);
+                          final tx = await RawService().sendTransaction(transactionData: txData, widgetRef: ref);
                           ref.read(globalLoadingProvider.notifier).complete();
 
                           if (tx != null && tx['Result'] == "Success") {
@@ -383,7 +382,7 @@ class _VfxDomain extends BaseComponent {
                             return;
                           }
 
-                          Toast.error();
+                          Toast.error(tx?['Message']);
                         }
                       },
                     )

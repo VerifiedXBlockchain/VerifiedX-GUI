@@ -50,15 +50,13 @@ void main() {
     BaseService.httpClientAdapterOverride = null;
   });
 
-  // VerifiedX-Issues#367: a base64 signature holding '//' reached Spyglass with
-  // one '/' when the path was relative, so the pre-check failed at random.
-  test("a signature containing '//' reaches the server intact", () async {
-    const signature = 'MEUCIQDab//cd+ef/gh==.pubkey';
-    await RawService().validateSignature('hash', 'xAddress', signature);
-    expect(adapter.requests, hasLength(1));
-    expect(adapter.requests.single.uri.toString(), contains('/validate-signature/hash/xAddress/$signature/'));
+  test('a signature is checked without a request', () async {
+    expect(await RawService().validateSignature('hash', 'xAddress', 'MEUCIQDab//cd+ef/gh==.pubkey'), isFalse);
+    expect(adapter.requests, isEmpty);
   });
 
+  // VerifiedX-Issues#367: a base64 signature holding '//' reached Spyglass with
+  // one '/' when the path was relative.
   const signature = 'MEUCIQDab//cd+ef/gh==.pubkey';
 
   test("beaconUpload keeps a signature's '//' on the explorer's raw host", () async {

@@ -120,7 +120,7 @@ class WebCallbackButton extends BaseComponent {
 
         final hash = (await txService.getHash(txData));
         if (hash == null) {
-          Toast.error(l10n.r3fFailedParseHash);
+          Toast.error(txService.hashError ?? l10n.r3fFailedParseHash);
           return false;
         }
 
@@ -155,19 +155,8 @@ class WebCallbackButton extends BaseComponent {
           signature: signature,
         );
 
-        final verifyTransactionData = (await txService.sendTransaction(
-          transactionData: txData,
-          execute: false,
-        ));
-
-        if (verifyTransactionData == null) {
-          Toast.error(l10n.webErrorTxInvalid);
-          return false;
-        }
-
         final _tx = await RawService().sendTransaction(
           transactionData: txData,
-          execute: true,
           widgetRef: ref,
         );
 
@@ -178,6 +167,9 @@ class WebCallbackButton extends BaseComponent {
             return true;
           }
         }
+
+        Toast.error(_tx?['Message']);
+        return false;
       },
     );
   }

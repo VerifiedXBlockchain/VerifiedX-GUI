@@ -1746,7 +1746,7 @@ abstract class AppLocalizations {
   /// Confirm dialog title shown when a transaction is valid.
   ///
   /// In en, this message translates to:
-  /// **'Valid Transaction'**
+  /// **'Confirm Transaction'**
   String get btcValidTxTitle;
 
   /// Hint shown in the vBTC ticker field.
@@ -3084,7 +3084,7 @@ abstract class AppLocalizations {
   /// No description provided for @bw2TxVerifiedFeeBody.
   ///
   /// In en, this message translates to:
-  /// **'Transaction verified. There will be a fee of {fee} VFX. Would you like to proceed?'**
+  /// **'Your transaction is ready to send. There will be a fee of {fee} VFX. Would you like to proceed?'**
   String bw2TxVerifiedFeeBody(String fee);
 
   /// No description provided for @bw2TypeLabel.
@@ -11418,7 +11418,7 @@ abstract class AppLocalizations {
   /// No description provided for @r3eBtcDomainValidBody.
   ///
   /// In en, this message translates to:
-  /// **'The BTC Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX'**
+  /// **'The BTC Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX'**
   String r3eBtcDomainValidBody(String domain, String amount, String fee, String total);
 
   /// No description provided for @r3eBtcExplorer.
@@ -12030,7 +12030,7 @@ abstract class AppLocalizations {
   /// No description provided for @r3eVfxDomainValidBody.
   ///
   /// In en, this message translates to:
-  /// **'The VFX Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX'**
+  /// **'The VFX Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX'**
   String r3eVfxDomainValidBody(String domain, String amount, String fee, String total);
 
   /// No description provided for @r3eVfxExplorer.
@@ -12546,7 +12546,7 @@ abstract class AppLocalizations {
   /// No description provided for @r3gAdnrCreateConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The {currency} Domain transaction is valid.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX'**
+  /// **'The {currency} Domain transaction is ready to send.\nAre you sure you want to proceed?\n\nDomain: {domain}\nAmount: {amount} VFX\nFee: {fee} VFX\nTotal: {total} VFX'**
   String r3gAdnrCreateConfirmBody(String currency, String domain, String amount, String fee, String total);
 
   /// No description provided for @r3gAdnrDeleteBody.
@@ -16632,7 +16632,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcValidTxConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'This transaction is valid and is ready to send.\nAre you sure you want to proceed?\n\nTo: {toAddress}\n\nAmount: {amount} VFX'**
+  /// **'Your transaction is ready to send.\nAre you sure you want to proceed?\n\nTo: {toAddress}\n\nAmount: {amount} VFX'**
   String svcValidTxConfirmBody(String toAddress, String amount);
 
   /// No description provided for @svcValidTxFeeSuffix.
@@ -21074,6 +21074,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Withdraw from Several Vaults'**
   String get btcMultiWdOfferConfirm;
+
+  /// Web: the hash or data the server returned for signing is not the one for the requested action, so the wallet refused to sign.
+  ///
+  /// In en, this message translates to:
+  /// **'This was not signed, because the server\'s answer doesn\'t match what you asked for. Please try again. If it keeps happening, contact support.'**
+  String get webSigningAnswerMismatch;
 
   /// Web multi-vault withdrawal: Core's prepared request names other shares or another address than the confirmation showed, so the wallet refused to sign.
   ///

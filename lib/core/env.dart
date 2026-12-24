@@ -91,6 +91,14 @@ class Env {
     return 'https://data.verifiedx.io/api';
   }
 
+  /// Account notices API, which says whether any of the user's addresses
+  /// should be moved to a new one. Placeholder hosts until the service is up.
+  static String get accountNoticesBaseUrl {
+    if (_isDevnet) return 'https://notices-devnet.verifiedx.io';
+    if (_isTestnet) return 'https://notices-testnet.verifiedx.io';
+    return 'https://notices.verifiedx.io';
+  }
+
   static String get explorerWebsiteBaseUrl {
     if (_isDevnet) return 'https://spyglass-devnet.verifiedx.io';
     if (_isTestnet) return 'https://spyglass-testnet.verifiedx.io';

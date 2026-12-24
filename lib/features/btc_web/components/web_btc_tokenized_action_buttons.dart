@@ -13,8 +13,10 @@ import '../providers/btc_web_vbtc_token_list_provider.dart';
 import '../../../core/env.dart';
 import '../../../core/providers/currency_segmented_button_provider.dart';
 import '../../../core/providers/web_session_provider.dart';
+import '../../../core/services/explorer_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils.dart';
+import '../../../core/utils/user_error_message.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../utils/toast.dart';
 import '../../../utils/validation.dart';
@@ -393,12 +395,28 @@ class WebTokenizedBtcActionButtons extends BaseComponent {
                 return;
               }
 
-              final toAddress = await PromptModal.show(
+              var toAddress = await PromptModal.show(
                 title: l10n.btcTransferOwnership,
                 validator: (val) => formValidatorNotEmpty(val, l10n.labelAddress),
                 labelText: l10n.bw2RecipientVfxAddress,
               );
               if (toAddress == null || toAddress.isEmpty) return;
+
+              // Resolved here, as the Send form does: the transaction the page
+              // checks and signs names the address, not the .vfx name.
+              if (looksLikeVfxName(toAddress)) {
+                final name = toAddress;
+                try {
+                  toAddress = await ExplorerService().resolveAdnr(name);
+                } catch (e) {
+                  Toast.error(userErrorMessage(e));
+                  return;
+                }
+                if (toAddress == null) {
+                  Toast.error(l10n.svcNameNotResolved(name));
+                  return;
+                }
+              }
 
               final confirmed = await ConfirmDialog.show(
                 title: l10n.btcTransferOwnership,

@@ -22,6 +22,7 @@ import '../../core/components/currency_segmented_button.dart';
 import '../block/latest_block.dart';
 import '../misc/providers/global_balances_expanded_provider.dart';
 import '../validator/screens/validator_screen.dart';
+import '../account_notices/components/account_notice_banner.dart';
 import 'components/chain_rebuild_banner.dart';
 import 'components/root_container_balance_row.dart';
 import 'components/root_container_rotating_cube.dart';
@@ -308,39 +309,48 @@ class _LayoutState extends State<_Layout> {
                   duration: ROOT_CONTAINER_TRANSITION_DURATION,
                   curve: ROOT_CONTAINER_TRANSITION_CURVE,
                   padding: EdgeInsets.only(left: sideNavExpanded ? sideNavExpandedWidth(context) : SIDE_NAV_WIDTH_CONTRACTED),
-                  child: Stack(
+                  // Above the balance row: inside the stack, the dashboard's
+                  // expanded balance row covered the banner.
+                  child: Column(
                     children: [
-                      Column(
+                      const AccountNoticeBanner(),
+                      Expanded(
+                      child: Stack(
                         children: [
-                          Container(
-                            height: 57,
+                          Column(
+                            children: [
+                              Container(
+                                height: 57,
+                              ),
+                              const ChainRebuildBanner(),
+                              Expanded(
+                                child: Container(
+                                  decoration: BoxDecoration(),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: widget.child,
+                                ),
+                              ),
+                            ],
                           ),
-                          const ChainRebuildBanner(),
-                          Expanded(
-                            child: Container(
-                              decoration: BoxDecoration(),
-                              clipBehavior: Clip.antiAlias,
-                              child: widget.child,
+                          Align(
+                            alignment: Alignment.topLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(top: 6),
+                              child: MouseRegion(
+                                  onHover: (_) {
+                                    setState(() {
+                                      isHoveringTopBalance = true;
+                                    });
+                                  },
+                                  onExit: (_) {
+                                    setState(() {
+                                      isHoveringTopBalance = false;
+                                    });
+                                  },
+                                  child: RootContainerBalanceRow(isHovering: isHoveringTopBalance)),
                             ),
                           ),
                         ],
-                      ),
-                      Align(
-                        alignment: Alignment.topLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(top: 6),
-                          child: MouseRegion(
-                              onHover: (_) {
-                                setState(() {
-                                  isHoveringTopBalance = true;
-                                });
-                              },
-                              onExit: (_) {
-                                setState(() {
-                                  isHoveringTopBalance = false;
-                                });
-                              },
-                              child: RootContainerBalanceRow(isHovering: isHoveringTopBalance)),
                         ),
                       ),
                     ],

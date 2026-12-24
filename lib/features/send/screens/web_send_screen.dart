@@ -20,6 +20,7 @@ import '../../web/utils/raw_transaction.dart';
 import '../components/send_form.dart';
 import '../utils.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../utils/toast.dart';
 
 class WebSendScreen extends BaseScreen {
   const WebSendScreen({Key? key})
@@ -149,13 +150,13 @@ class WebSendScreen extends BaseScreen {
                                     final txData = generated.txData;
 
                                     if (txData == null) {
+                                      Toast.error(generated.refusalMessage);
                                       return null;
                                     }
 
                                     final result =
                                         await RawService().sendTransaction(
                                       transactionData: txData,
-                                      execute: true,
                                       widgetRef: ref,
                                     );
 
@@ -163,6 +164,7 @@ class WebSendScreen extends BaseScreen {
                                         result['Result'] == 'Success') {
                                       return result['Hash'] as String?;
                                     }
+                                    Toast.error(result?['Message']);
                                     return null;
                                   } catch (e) {
                                     print('Error sending transaction: $e');

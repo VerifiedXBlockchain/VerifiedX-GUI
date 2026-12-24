@@ -339,7 +339,6 @@ class WebBtcAdnrContent extends BaseComponent {
 
                         final tx = await RawService().sendTransaction(
                           transactionData: txData,
-                          execute: true,
                           widgetRef: ref,
                         );
 
@@ -356,7 +355,7 @@ class WebBtcAdnrContent extends BaseComponent {
                           return;
                         }
 
-                        Toast.error();
+                        Toast.error(tx?['Message']);
                       },
                     ),
                     AppButton(
@@ -427,7 +426,6 @@ class WebBtcAdnrContent extends BaseComponent {
 
                           final tx = await RawService().sendTransaction(
                               transactionData: txData,
-                              execute: true,
                               widgetRef: ref);
                           ref.read(globalLoadingProvider.notifier).complete();
 
@@ -441,7 +439,7 @@ class WebBtcAdnrContent extends BaseComponent {
                             return;
                           }
 
-                          Toast.error();
+                          Toast.error(tx?['Message']);
                         }
                       },
                     )

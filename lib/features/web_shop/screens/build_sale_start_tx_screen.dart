@@ -285,7 +285,7 @@ class BuildSaleStartTxScreen extends BaseScreen {
 
                               final hash = await txService.getHash(txData);
                               if (hash == null) {
-                                Toast.error(AppLocalizations.of(context).mktCouldNotGenerateHashToast);
+                                Toast.error(txService.hashError ?? AppLocalizations.of(context).mktCouldNotGenerateHashToast);
                                 ref.read(globalLoadingProvider.notifier).complete();
                                 return false;
                               }
@@ -327,29 +327,8 @@ class BuildSaleStartTxScreen extends BaseScreen {
                                 signature: signature,
                               );
 
-                              final verifyTransactionData = (await txService.sendTransaction(
-                                transactionData: txData,
-                                execute: false,
-                              ));
-
-                              if (verifyTransactionData == null) {
-                                Toast.error(AppLocalizations.of(context).r3bCouldNotVerifyTx);
-                                ref.read(globalLoadingProvider.notifier).complete();
-                                return false;
-                              }
-
-                              if (verifyTransactionData['Result'] != "Success") {
-                                print(verifyTransactionData['Message']);
-                                Toast.error(verifyTransactionData['Message']);
-                                ref.read(globalLoadingProvider.notifier).complete();
-                                return false;
-                              }
-
-                              Toast.message(verifyTransactionData['Message']);
-
                               final tx = await txService.sendTransaction(
                                 transactionData: txData,
-                                execute: true,
                               );
 
                               if (tx != null) {
@@ -364,7 +343,7 @@ class BuildSaleStartTxScreen extends BaseScreen {
                                 }
                               }
 
-                              Toast.error();
+                              Toast.error(tx?['Message']);
                               ref.read(globalLoadingProvider.notifier).complete();
                               return false;
                             },

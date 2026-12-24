@@ -38,6 +38,30 @@ int _toUnits(double value) => (value * _unitsPerCoin).round();
 
 double _fromUnits(int units) => units / _unitsPerCoin;
 
+/// [value] in whole 10^-8 units, never more than [value]. A balance can carry
+/// more than 8 decimals (fees are summed at 16), and rounding it up would ask
+/// the node to send more than the account holds.
+int _toUnitsDown(double value) {
+  final units = _toUnits(value);
+  return _fromUnits(units) > value ? units - 1 : units;
+}
+
+/// A VFX balance as the explorer reports it (a decimal string with up to 16
+/// places, or a number) cut down to 8 decimals, so a send built from it never
+/// asks for more than the account holds. Zero when it cannot be read.
+double vfxBalanceDown(Object? value) {
+  if (value is num) return _fromUnits(_toUnitsDown(value.toDouble()));
+  if (value is! String) return 0;
+  final trimmed = value.trim();
+  if (trimmed.isEmpty || !_plainDecimal.hasMatch(trimmed)) {
+    final parsed = double.tryParse(trimmed);
+    return parsed == null ? 0 : _fromUnits(_toUnitsDown(parsed));
+  }
+  final point = trimmed.indexOf('.');
+  final cut = point < 0 || trimmed.length - point - 1 <= kVfxMaxDecimals ? trimmed : trimmed.substring(0, point + 1 + kVfxMaxDecimals);
+  return double.tryParse(cut) ?? 0;
+}
+
 /// [value] as a plain decimal string with at most 8 decimals and no trailing
 /// zeros. Unlike `double.toString()` it never uses exponent notation, which
 /// the CLI's `decimal.Parse` refuses (0.0000001 would otherwise be sent as
@@ -88,7 +112,7 @@ Future<FeeAdjustedAmount?> fitAmountWithFee({
   required double spendable,
   required Future<double?> Function(double amount) feeFor,
 }) async {
-  final spendableUnits = _toUnits(spendable);
+  final spendableUnits = _toUnitsDown(spendable);
 
   final firstFee = await feeFor(amount);
   if (firstFee == null) {

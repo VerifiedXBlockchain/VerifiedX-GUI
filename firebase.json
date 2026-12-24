@@ -11,6 +11,41 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://unpkg.com/canvaskit-wasm@0.37.1/bin/ https://static.moonpay.com/web-sdk/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://rbx-nft-web-assets.s3.amazonaws.com https://rbx-nft-web-assets-testnet.s3.amazonaws.com; font-src 'self'; connect-src 'self' data: blob: https://data.verifiedx.io https://data-testnet.verifiedx.io https://data-devnet.verifiedx.io https://notices.verifiedx.io https://notices-testnet.verifiedx.io https://notices-devnet.verifiedx.io https://api.befree.io https://api.onramp.verifiedx.io https://mempool.space https://signet.verifiedx.io https://rbx-nft-web-assets.s3.amazonaws.com https://rbx-nft-web-assets-testnet.s3.amazonaws.com https://vfx-resources.s3.amazonaws.com https://unpkg.com/canvaskit-wasm@0.37.1/bin/ https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; frame-src https://buy.moonpay.com https://buy-sandbox.moonpay.com https://sell.moonpay.com https://sell-sandbox.moonpay.com https://*.crypto.com https://*.verifiedx.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          },
+          {
+            "key": "Strict-Transport-Security",
+            "value": "max-age=63072000; includeSubDomains"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Cross-Origin-Opener-Policy",
+            "value": "same-origin-allow-popups"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(self \"https://buy.moonpay.com\" \"https://buy-sandbox.moonpay.com\" \"https://sell.moonpay.com\" \"https://sell-sandbox.moonpay.com\"), microphone=(), geolocation=(), payment=(self \"https://buy.moonpay.com\" \"https://buy-sandbox.moonpay.com\" \"https://sell.moonpay.com\" \"https://sell-sandbox.moonpay.com\"), usb=()"
+          }
+        ]
+      }
     ]
   }
 }

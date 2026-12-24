@@ -463,16 +463,11 @@ class _BtcPrivateKeyImportModalState extends State<BtcPrivateKeyImportModal> {
   }
 }
 
-Future<void> handleCreateWithEmail(
-  BuildContext context,
-  WidgetRef ref,
-  String emailValue,
-  String passwordValue, {
-  bool forCreate = true,
-}) async {
-  String email = emailValue.toLowerCase();
-  String password = passwordValue;
-
+/// The seed an email and password account's VFX key comes from. Every
+/// login with the same pair must give the same seed, so this never changes;
+/// note the regexes are JavaScript literals that never match, which the
+/// original web wallet relied on too.
+String emailPasswordSeed(String email, String password) {
   String seed = "$email|$password|";
   seed = "$seed${seed.length}|!@${((password.length * 7) + email.length) * 7}";
 
@@ -498,6 +493,20 @@ Future<void> handleCreateWithEmail(
   for (int i = 0; i <= 50; i++) {
     seed = sha256.convert(utf8.encode(seed)).toString();
   }
+
+  return seed;
+}
+
+Future<void> handleCreateWithEmail(
+  BuildContext context,
+  WidgetRef ref,
+  String emailValue,
+  String passwordValue, {
+  bool forCreate = true,
+}) async {
+  final email = emailValue.toLowerCase();
+  final password = passwordValue;
+  final seed = emailPasswordSeed(email, password);
 
   final keypair = await KeygenService.seedToKeypair(seed);
   if (keypair == null) {

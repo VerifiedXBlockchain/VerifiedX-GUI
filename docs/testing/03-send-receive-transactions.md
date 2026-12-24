@@ -67,12 +67,12 @@ This area covers moving VFX and BTC from the Send screen, the prefilled send rou
 3. Click `textbox "Amount of VFX to send"` and type `1`.
 4. Click the form's `button "Send"`.
 5. In `Please Confirm`, click the dialog's `button "Send"`.
-6. Wait up to 30 seconds for the `Valid Transaction` dialog; read it, then click its `button "Send"`.
+6. Wait up to 30 seconds for the `Confirm Transaction` dialog; read it, then click its `button "Send"`.
 7. Open Transactions (`button "Transactions"` in the side nav), tab `VFX`; wait up to 2 minutes for the new card to lose its `Pending` badge.
 
 **Expected**
 - Step 5 dialog: title `Please Confirm`, body `Sending:` / `1 VFX` / `To:` / B's address / `From:` / A's address.
-- Step 6 dialog: title `Valid Transaction`, body starts `This transaction is valid and is ready to send.` / `Are you sure you want to proceed?`, then `To: <B address>`, `Amount: 1 VFX`, `TX Fee: <fee> VFX` and `Total: <1 + fee> VFX`. The fee is greater than 0. (The web build prints whole numbers without `.0`.)
+- Step 6 dialog: title `Confirm Transaction`, body starts `Your transaction is ready to send.` / `Are you sure you want to proceed?`, then `To: <B address>`, `Amount: 1 VFX`, `TX Fee: <fee> VFX` and `Total: <1 + fee> VFX`. The fee is greater than 0. (The web build prints whole numbers without `.0`.)
 - After confirming, a loading overlay shows briefly, then a green toast reads `1 VFX sent to <B address>` and the form is cleared.
 - The Transactions list shows a card `-1 VFX` (or `1 VFX`) in red with `To: <B address>` and a `Pending` badge; the card is not tappable while pending. Within 2 minutes the badge disappears and the card opens the detail screen.
 - Account A's balance on the dashboard drops by 1 VFX plus the fee; B's balance rises by 1 VFX.
@@ -87,7 +87,7 @@ This area covers moving VFX and BTC from the Send screen, the prefilled send rou
 **Steps**
 1. Fill the form with B's address and amount `1` as in TC-SEND-002 (macOS) or TC-SEND-003 (web), and submit.
 2. In `Please Confirm`, press `Cancel`. Web: `button "Cancel"`. macOS: `tap-text Cancel`.
-3. Web only: submit again, confirm `Please Confirm`, then press `Cancel` in `Valid Transaction`.
+3. Web only: submit again, confirm `Please Confirm`, then press `Cancel` in `Confirm Transaction`.
 
 **Expected**
 - Each Cancel closes the dialog, the form keeps its values, no toast appears, and no new transaction appears in the Pending tab (macOS) or with a `Pending` badge (web) within 30 seconds.
@@ -321,7 +321,7 @@ This area covers moving VFX and BTC from the Send screen, the prefilled send rou
 - Step 1: `Invalid Address.` under the address field (the client requires 34 characters and, on testnet, a leading `x`; `xRBX` addresses are accepted), no dialog.
 - Step 2 (9.0): `This address belongs to another network. Anything sent there could never be spent.` under the field, no dialog. The form decodes the Base58Check version byte (0x3C mainnet, 0x89 testnet; GUI PR #44, mirroring Core's admission rule) on both platforms.
 - Step 3, macOS: the form passes, the CLI `ValidateAddress` check fails and a red toast reads `Invalid Address`; no confirmation dialog.
-- Step 3, web: the form passes and `Please Confirm` opens; after confirming, the node refuses the transaction and a red toast shows the node's refusal message, or `A problem occurred.` when there is none. No `Valid Transaction` dialog.
+- Step 3, web: the form passes and `Please Confirm` opens; after confirming, `Confirm Transaction` opens; click its `button "Send"`. The node refuses the transaction and a red toast shows its reason, or `A problem occurred.` when it gives none.
 - Step 4: the field shows `xabcd`; spaces and symbols are filtered as you type (only letters, digits and `.` are accepted).
 
 **Open question:** record the exact node refusal text for step 3 on web so the next pass can assert it.
@@ -441,7 +441,7 @@ This area covers moving VFX and BTC from the Send screen, the prefilled send rou
 2. Copy the domain to the clipboard and use the `here` paste link instead of typing.
 
 **Expected**
-- Step 1 (9.0): the form accepts the domain (any value containing `.vfx` skips the address check) and the wallet resolves the name before the fee quote: the desktop through the node's `GET api/V2/ResolveAdnr/{name}` (GUI PR #44), the web through Spyglass `GET /addresses/adnr/<name>` (PR #48). The confirmation shows `To:` as `<domain> (<B's address>)` on both platforms (on web in both `Please Confirm` and `Valid Transaction`), the signed transaction is addressed to B's `x…` address, and B receives 1 VFX within 2 minutes. The name typed in mixed case (`QA-….VFX`) resolves the same way.
+- Step 1 (9.0): the form accepts the domain (any value containing `.vfx` skips the address check) and the wallet resolves the name before the fee quote: the desktop through the node's `GET api/V2/ResolveAdnr/{name}` (GUI PR #44), the web through Spyglass `GET /addresses/adnr/<name>` (PR #48). The confirmation shows `To:` as `<domain> (<B's address>)` on both platforms (on web in both `Please Confirm` and `Confirm Transaction`), the signed transaction is addressed to B's `x…` address, and B receives 1 VFX within 2 minutes. The name typed in mixed case (`QA-….VFX`) resolves the same way.
 - Step 2: the paste strips every non-alphanumeric character, so the field holds the domain without its dot (for example `qa20261001avfx`) and submitting shows `Invalid Address.`.
 
 **9.0 note:** Core refuses a transaction whose recipient is a name string from testnet block 1,172,000 (`PathAuditRulesHeight`), so a send that reaches the node with `To: <name>.vfx` unresolved is a bug, not a node quirk. **Open question:** is the paste stripping the dot intended?

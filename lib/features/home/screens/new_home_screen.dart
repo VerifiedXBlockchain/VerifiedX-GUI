@@ -39,86 +39,89 @@ class NewHomeScreen extends BaseScreen {
   Widget body(BuildContext context, WidgetRef ref) {
     final vfxAddress = ref.watch(sessionProvider.select((v) => v.currentWallet?.address));
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0).copyWith(top: ROOT_CONTAINER_BALANCE_ITEM_EXPANDED_HEIGHT + 16),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 186,
-            child: Row(
-              children: [
-                Expanded(
-                  child: CoinPriceSummary(
-                    type: CoinPriceSummaryType.vfx,
-                    actions: [
-                      AppButton(
-                        onPressed: () {
-                          ref.read(currencySegementedButtonProvider.notifier).set(CurrencyType.vfx);
-                          Navigator.of(rootNavigatorKey.currentContext!).push(
-                            MaterialPageRoute(
-                              fullscreenDialog: true,
-                              builder: (_) => PriceChartScreen(),
-                            ),
-                          );
-                        },
-                        label: AppLocalizations.of(context).r3eViewChart,
-                        variant: AppColorVariant.Light,
-                        type: AppButtonType.Outlined,
-                      ),
-                      AppButton(
-                        onPressed: () async {
-                          AccountUtils.getCoin(context, ref, VfxOrBtcOption.vfx);
-                        },
-                        variant: AppColorVariant.Secondary,
-                        type: AppButtonType.Outlined,
-                        label: AppLocalizations.of(context).bw2StepGetVfx,
-                      ),
-                    ],
+    // Scrolls when a banner leaves less than the minimum window height.
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0).copyWith(top: ROOT_CONTAINER_BALANCE_ITEM_EXPANDED_HEIGHT + 16),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 186,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CoinPriceSummary(
+                      type: CoinPriceSummaryType.vfx,
+                      actions: [
+                        AppButton(
+                          onPressed: () {
+                            ref.read(currencySegementedButtonProvider.notifier).set(CurrencyType.vfx);
+                            Navigator.of(rootNavigatorKey.currentContext!).push(
+                              MaterialPageRoute(
+                                fullscreenDialog: true,
+                                builder: (_) => PriceChartScreen(),
+                              ),
+                            );
+                          },
+                          label: AppLocalizations.of(context).r3eViewChart,
+                          variant: AppColorVariant.Light,
+                          type: AppButtonType.Outlined,
+                        ),
+                        AppButton(
+                          onPressed: () async {
+                            AccountUtils.getCoin(context, ref, VfxOrBtcOption.vfx);
+                          },
+                          variant: AppColorVariant.Secondary,
+                          type: AppButtonType.Outlined,
+                          label: AppLocalizations.of(context).bw2StepGetVfx,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                SizedBox(
-                  width: 16,
-                ),
-                Expanded(
-                  child: CoinPriceSummary(
-                    type: CoinPriceSummaryType.btc,
-                    actions: [
-                      AppButton(
-                        onPressed: () {
-                          ref.read(currencySegementedButtonProvider.notifier).set(CurrencyType.btc);
-                          Navigator.of(rootNavigatorKey.currentContext!).push(
-                            MaterialPageRoute(
-                              fullscreenDialog: true,
-                              builder: (_) => PriceChartScreen(),
-                            ),
-                          );
-                        },
-                        label: AppLocalizations.of(context).r3eViewChart,
-                        variant: AppColorVariant.Light,
-                        type: AppButtonType.Outlined,
-                      ),
-                      AppButton(
-                        onPressed: () {
-                          AccountUtils.getCoin(context, ref, VfxOrBtcOption.btc);
-                        },
-                        label: AppLocalizations.of(context).r3eGetBtc,
-                        variant: AppColorVariant.Btc,
-                        type: AppButtonType.Outlined,
-                      ),
-                    ],
+                  SizedBox(
+                    width: 16,
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: CoinPriceSummary(
+                      type: CoinPriceSummaryType.btc,
+                      actions: [
+                        AppButton(
+                          onPressed: () {
+                            ref.read(currencySegementedButtonProvider.notifier).set(CurrencyType.btc);
+                            Navigator.of(rootNavigatorKey.currentContext!).push(
+                              MaterialPageRoute(
+                                fullscreenDialog: true,
+                                builder: (_) => PriceChartScreen(),
+                              ),
+                            );
+                          },
+                          label: AppLocalizations.of(context).r3eViewChart,
+                          variant: AppColorVariant.Light,
+                          type: AppButtonType.Outlined,
+                        ),
+                        AppButton(
+                          onPressed: () {
+                            AccountUtils.getCoin(context, ref, VfxOrBtcOption.btc);
+                          },
+                          label: AppLocalizations.of(context).r3eGetBtc,
+                          variant: AppColorVariant.Btc,
+                          type: AppButtonType.Outlined,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: CommonActions(),
-          ),
-          SizedBox(
-            height: 4,
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: CommonActions(),
+            ),
+            SizedBox(
+              height: 4,
+            ),
+          ],
+        ),
       ),
     );
   }

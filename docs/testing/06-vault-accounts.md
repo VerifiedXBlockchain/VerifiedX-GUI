@@ -217,11 +217,11 @@ This area covers Vault (reserve, `xRBX`) accounts on both platforms: creating on
 
 **Steps**
 1. Click `button "Send Funds"` (`reserve:send_funds`).
-2. Fill B's address and amount `1`, click the form's `button "Send"`, confirm `Please Confirm`, accept the `Timelock Duration` default `24`, and stop at the `Valid Transaction` dialog or the error toast; press `Cancel` if `Valid Transaction` appears.
+2. Fill B's address and amount `1`, click the form's `button "Send"`, confirm `Please Confirm`, accept the `Timelock Duration` default `24`, and stop at the `Confirm Transaction` dialog or the error toast; press `Cancel` if `Confirm Transaction` appears.
 
 **Expected**
 - The Send screen opens with the `Vault` segment selected, Vault W as sender and a red `Not Activated` badge above the sender.
-- Clicking `Send` shows the red toast `You must activate your Vault Account before proceeding.`, as on the desktop. No `Please Confirm`, timelock or `Valid Transaction` dialog opens and nothing is broadcast.
+- Clicking `Send` shows the red toast `You must activate your Vault Account before proceeding.`, as on the desktop. No `Please Confirm`, timelock or `Confirm Transaction` dialog opens and nothing is broadcast.
 
 **Cleanup:** press `Clear`.
 
@@ -343,12 +343,12 @@ This area covers Vault (reserve, `xRBX`) accounts on both platforms: creating on
 2. Fill `textbox "Recipient's Account Address"` with B's address and `textbox "Amount of VFX to send"` with `2`; click the form's `button "Send"`.
 3. In `Please Confirm`, click `button "Send"`.
 4. In `Timelock Duration` (field `Hours (24 Minimum)`, default `24`), type `25` and click `button "Submit"`.
-5. In `Valid Transaction`, click `button "Send"`.
+5. In `Confirm Transaction`, click `button "Send"`.
 6. Open Transactions, tab `Vault`; wait up to 2 minutes.
 
 **Expected**
 - The Send screen opens with the `Vault` segment selected, Vault W as sender and its balance in the Vault colour.
-- `Please Confirm` shows Vault W as `From:`; `Valid Transaction` shows `Amount: 2 VFX` and the fee.
+- `Please Confirm` shows Vault W as `From:`; `Confirm Transaction` shows `Amount: 2 VFX` and the fee.
 - The toast reads `2 VFX sent to <B address>`.
 - The card on the `Vault` tab shows `2 VFX` (red), `To: <B address>` and `<date> | Settlement Date: <about 25 hours from now>`, plus a `Callback` button once it is no longer pending.
 

@@ -150,4 +150,25 @@ void main() {
       expect(isOwnSendAddress('   ', own), isFalse);
     });
   });
+
+  group('vfxBalanceDown', () {
+    test('cuts a 16-decimal balance to 8 without rounding up', () {
+      expect(vfxBalanceDown('0.4859738550424608'), 0.48597385);
+      expect(vfxBalanceDown('1000998.9986186799997963'), 1000998.99861867);
+    });
+
+    test('keeps a short balance, reads numbers, and gives 0 for junk', () {
+      expect(vfxBalanceDown('2.25'), 2.25);
+      expect(vfxBalanceDown(0.4859738550424608), 0.48597385);
+      expect(vfxBalanceDown(null), 0);
+      expect(vfxBalanceDown('abc'), 0);
+    });
+  });
+
+  test('fitAmountWithFee never sends more than a balance with extra decimals holds', () async {
+    const balance = 0.4859738550424608;
+    final result = await fitAmountWithFee(amount: balance, spendable: balance, feeFor: (_) async => 0.00002792);
+    expect(result!.amount + result.fee, lessThanOrEqualTo(balance));
+    expect(result.amount, closeTo(0.48594593, 1e-12));
+  });
 }

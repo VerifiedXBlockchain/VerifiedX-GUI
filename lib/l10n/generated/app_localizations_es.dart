@@ -890,7 +890,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get btcUseWizard => 'Usar asistente';
 
   @override
-  String get btcValidTxTitle => 'Transacción válida';
+  String get btcValidTxTitle => 'Confirmar transacción';
 
   @override
   String get btcVbtcHint => 'vBTC';
@@ -1612,7 +1612,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String bw2TxVerifiedFeeBody(String fee) {
-    return 'Transacción verificada. Habrá una comisión de $fee VFX. ¿Deseas continuar?';
+    return 'Tu transacción está lista para enviar. Habrá una comisión de $fee VFX. ¿Deseas continuar?';
   }
 
   @override
@@ -6059,7 +6059,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String r3eBtcDomainValidBody(String domain, String amount, String fee, String total) {
-    return 'La transacción del dominio BTC es válida.\n¿Seguro que quieres continuar?\n\nDominio: $domain\nMonto: $amount VFX\nComisión: $fee VFX\nTotal: $total VFX';
+    return 'La transacción del dominio BTC está lista para enviar.\n¿Seguro que quieres continuar?\n\nDominio: $domain\nMonto: $amount VFX\nComisión: $fee VFX\nTotal: $total VFX';
   }
 
   @override
@@ -6395,7 +6395,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String r3eVfxDomainValidBody(String domain, String amount, String fee, String total) {
-    return 'La transacción del dominio VFX es válida.\n¿Seguro que quieres continuar?\n\nDominio: $domain\nMonto: $amount VFX\nComisión: $fee VFX\nTotal: $total VFX';
+    return 'La transacción del dominio VFX está lista para enviar.\n¿Seguro que quieres continuar?\n\nDominio: $domain\nMonto: $amount VFX\nComisión: $fee VFX\nTotal: $total VFX';
   }
 
   @override
@@ -6683,7 +6683,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String r3gAdnrCreateConfirmBody(String currency, String domain, String amount, String fee, String total) {
-    return 'La transacción de dominio $currency es válida.\n¿Seguro que quieres continuar?\n\nDominio: $domain\nMonto: $amount VFX\nComisión: $fee VFX\nTotal: $total VFX';
+    return 'La transacción de dominio $currency está lista para enviar.\n¿Seguro que quieres continuar?\n\nDominio: $domain\nMonto: $amount VFX\nComisión: $fee VFX\nTotal: $total VFX';
   }
 
   @override
@@ -8906,7 +8906,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String svcValidTxConfirmBody(String toAddress, String amount) {
-    return 'Esta transacción es válida y está lista para enviar.\n¿Seguro que quieres continuar?\n\nPara: $toAddress\n\nMonto: $amount VFX';
+    return 'Tu transacción está lista para enviar.\n¿Seguro que quieres continuar?\n\nPara: $toAddress\n\nMonto: $amount VFX';
   }
 
   @override
@@ -11408,6 +11408,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get btcMultiWdOfferConfirm => 'Retirar de varias bóvedas';
+
+  @override
+  String get webSigningAnswerMismatch => 'No se firmó, porque la respuesta del servidor no coincide con lo que pediste. Inténtalo de nuevo. Si sigue ocurriendo, contacta con soporte.';
 
   @override
   String get btcMultiWdPreparedMismatch => 'El retiro que preparó la red no coincide con lo que confirmaste (bóvedas, montos o dirección). No se firmó ni se envió nada.';

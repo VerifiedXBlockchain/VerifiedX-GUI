@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:rbx_wallet/features/btc_web/providers/btc_web_vbtc_token_list_provider.dart';
 import 'package:rbx_wallet/features/home/components/home_buttons/backup_button.dart';
+import '../account_notices/components/account_notice_banner.dart';
 import '../../app.dart';
 import '../../core/app_constants.dart';
 import '../../core/breakpoints.dart';
@@ -217,6 +218,7 @@ class _ContentWrapper extends BaseComponent {
                 ref: ref,
                 address: ref.watch(
                     webSessionProvider.select((v) => v.keypair?.address))),
+          const AccountNoticeBanner(),
           Expanded(
             child: Stack(
               children: [
@@ -643,6 +645,7 @@ class _ContentWrapper extends BaseComponent {
               ref: ref,
               address: ref
                   .watch(webSessionProvider.select((v) => v.keypair!.address))),
+        const AccountNoticeBanner(),
         Expanded(child: child),
       ]),
     );
